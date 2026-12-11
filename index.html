@@ -208,9 +208,22 @@ nav button.on{color:var(--text);font-weight:600}
 .sheet .qa button{background:var(--bg2)}
 .wcard{border-radius:14px}
 .aibar{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border-radius:26px;border:0;background:var(--soft);color:var(--link);text-align:left;font-size:15px;margin:4px 0 8px;cursor:pointer;font-family:inherit}
-.seg.tabs{margin:0 -16px 12px;padding:0 16px;gap:18px;border-bottom:1px solid var(--sep);border-radius:0}
+.seg.tabs{margin:0 -16px 12px;padding:0 16px;gap:16px;border-bottom:1px solid var(--sep);border-radius:0}
 .seg.tabs button{padding:10px 0 9px;border-radius:0;background:none;color:var(--hint);font-weight:600;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .seg.tabs button.on{background:none;color:var(--text);border-bottom-color:var(--text)}
+.seg.tabs .tabsel{flex:none;position:relative;display:flex;align-items:center;gap:2px;color:var(--hint);font-weight:600;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg.tabs .tabsel.on{color:var(--text);border-bottom-color:var(--text)}
+.seg.tabs .tabsel span{padding:10px 0 9px}
+.seg.tabs .tabsel select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+.seg.tabs .tabsel .ic{width:16px;height:16px;pointer-events:none}
+.seg.tabs .tabsel option{color:#000;background:#fff}
+.ask{margin-top:10px;padding-top:10px;border-top:1px solid var(--sep)}
+.ask b{display:block;margin-bottom:6px;font-size:14px}
+.ask .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ask .chips button{border:1px solid var(--sep);background:var(--bg);color:var(--text);border-radius:16px;padding:6px 12px;font-size:13px;font-family:inherit;cursor:pointer}
+.cin button.mic{background:var(--bg2);color:var(--text)}
+.cin button.mic.rec{background:var(--bad);color:#fff;animation:recp 1.2s infinite}
+@keyframes recp{50%{box-shadow:0 0 0 8px rgba(229,57,53,.2)}}
 .flt{display:flex;gap:8px;margin:0 0 10px}
 .flt label{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--hint)}
 .flt select{width:100%;padding:9px 10px;border-radius:12px;border:1px solid var(--sep);background:var(--bg2);color:var(--text);font-size:14px;font-family:inherit}
@@ -268,7 +281,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -330,6 +343,7 @@ const IC = {
   check: '<path d="m6 12 4 4 8-9"/>',
   send: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   debt: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 11h5M18.5 8.5v5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -359,7 +373,7 @@ function send(action, payload) {
 
 function applySnapshot(d) {
   if (!d) return;
-  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'reminders', 'ai', 'wallets', 'fcats', 'ftx', 'budgets', 'fplans', 'finBase', 'rates'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'reminders', 'ai', 'voice', 'wallets', 'fcats', 'ftx', 'budgets', 'fplans', 'finBase', 'rates'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
   saveLocal(); render();
 }
 
@@ -801,6 +815,13 @@ function vStats(part) {
 
 
 /* ===================== v1.4: YANGI EKRANLAR ===================== */
+/** Ko'p tab bo'lsa: birinchi (max-1) tasi tab, qolgani "Yana" dropdown */
+function tabBar(act, cur, list, max) {
+  max = max || 4;
+  if (list.length <= max) return segBar(act, cur, list);
+  const vis = list.slice(0, max - 1), rest = list.slice(max - 1), inRest = rest.some(([k]) => k === cur);
+  return `<div class="seg tabs">${vis.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}<label class="tabsel ${inRest ? 'on' : ''}"><span>${inRest ? rest.find(([k]) => k === cur)[1] : 'Yana'}</span><select data-tabact="${act}" aria-label="Boshqa bo'limlar">${inRest ? '' : '<option value="" selected disabled hidden>Yana</option>'}${rest.map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('')}</select><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label></div>`;
+}
 const segBar = (act, cur, list) => `<div class="seg tabs">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 
 function vWork() {
@@ -926,7 +947,7 @@ function remRow(r) {
 function vRem() {
   const t = today(), L = allReminders().filter(r => !remFilter || r.sec === remFilter);
   const secs = [['', 'Hammasi']].concat(Object.entries(REM_SEC));
-  let h = segBar('remFilter', remFilter, secs);
+  let h = tabBar('remFilter', remFilter, secs, 4);
   const G = [['Muddati o‘tgan', r => r.date < t], ['Bugun', r => r.date === t], ['Ertaga', r => r.date === addDays(t, 1)], ['Shu hafta', r => r.date > addDays(t, 1) && r.date <= addDays(t, 7)], ['Keyinroq', r => r.date > addDays(t, 7)]];
   G.forEach(([title, f]) => { const l = L.filter(f); if (l.length) h += `<div class="sec-t">${title}</div><div class="card" style="margin-top:0;padding:4px 16px">${l.map(remRow).join('')}</div>`; });
   if (!L.length) h += `<div class="card"><div class="empty">${remFilter ? 'Bu bo‘limda eslatma yo‘q.' : 'Hozircha eslatma yo‘q.'}</div></div>`;
@@ -999,8 +1020,35 @@ const HELP = [
 ];
 function walletByWord(text) {
   const low = String(text || '').toLowerCase(), wl = activeWallets();
-  const hit = wl.map(w => [w, String(w.name).toLowerCase().split(/\s+/).filter(x => x.length >= 3).find(x => low.includes(x.slice(0, Math.max(4, x.length - 2))))]).filter(x => x[1]);
-  return hit.map(x => x[0]);
+  const isCard = w => /💳/.test(w.icon || '') || /karta|card|humo|uzcard|visa|plastik|^\d{4}$/i.test(w.name), isCash = w => /naqd|cash|нал/i.test(w.name) || (/💵/.test(w.icon || '') && (w.currency || 'UZS') === 'UZS');
+  const pos = w => {
+    const names = String(w.name).toLowerCase().split(/\s+/).filter(x => x.length >= 3).map(x => x.slice(0, Math.max(4, x.length - 2)));
+    let p = names.map(x => low.indexOf(x)).filter(i => i >= 0);
+    if (!p.length && /karta|plastik|humo|uzcard|visa/.test(low) && isCard(w) && wl.filter(isCard).length === 1) p = [low.search(/karta|plastik|humo|uzcard|visa/)];
+    if (!p.length && /naqd/.test(low) && isCash(w) && wl.filter(isCash).length === 1) p = [low.indexOf('naqd')];
+    return p.length ? Math.min.apply(null, p) : -1;
+  };
+  return wl.map(w => [w, pos(w)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+/** AI/lokal topgan tranzaksiyada noaniq joylarni aniqlaydi: hamyon, qayerga, kategoriya */
+function needOf(a, q) {
+  if (!a || a.kind !== 'tx') return [];
+  const wl = activeWallets(), hits = walletByWord(q).map(w => w.name), need = [];
+  if (wl.length === 1) { a.wallet = wl[0].name; } else if (a.type === 'transfer') {
+    if (!hits.includes(a.wallet)) a.wallet = '';
+    if (!hits.includes(a.to_wallet) || a.to_wallet === a.wallet) a.to_wallet = '';
+    if (!a.wallet) need.push('wallet'); if (!a.to_wallet) need.push('to_wallet');
+  } else {
+    if (!hits.includes(a.wallet)) a.wallet = hits.length === 1 ? hits[0] : '';
+    if (!a.wallet) need.push('wallet');
+  }
+  if (a.type !== 'transfer' && !a.category) need.push('category');
+  return need;
+}
+const NEED_Q = { wallet: a => a.type === 'income' ? 'Qaysi hamyonga tushdi?' : a.type === 'transfer' ? 'Qaysi hamyondan?' : 'Qaysi hamyondan to‘ladingiz?', to_wallet: () => 'Qaysi hamyonga?', category: () => 'Qaysi kategoriya?' };
+function needChips(a, i) {
+  const f = a.need[0], opts = f === 'category' ? fcatsOf(a.type === 'income' ? 'income' : 'expense').map(c => [c.name, (c.icon ? c.icon + ' ' : '') + c.name]) : activeWallets().filter(w => f !== 'to_wallet' || w.name !== a.wallet).map(w => [w.name, w.name]);
+  return `<div class="ask"><b>${NEED_Q[f](a)}</b><div class="chips">${opts.map(([v, l]) => `<button data-cw="${f}" data-v="${esc(v)}" data-i="${i}">${esc(l)}</button>`).join('')}</div></div>`;
 }
 function localChat(q) {
   const low = q.toLowerCase(), amt = noteAmount(q);
@@ -1026,14 +1074,14 @@ function chatCtx() {
 }
 function actText(a) {
   if (a.kind === 'tx') return `<div class="row"><span class="grow muted">${TT[a.type][1]}</span><b class="${a.type === 'income' ? 'pos' : a.type === 'expense' ? 'neg' : ''}">${money(a.amount)}</b></div>` +
-    (a.type === 'transfer' ? `<div class="muted">${esc(a.wallet || '?')} → ${esc(a.to_wallet || '?')}</div>` : `<div class="muted">${esc(a.category || 'Kategoriyasiz')} · ${esc(a.wallet || (activeWallets()[0] || {}).name || '')}${a.note ? ' · ' + esc(a.note) : ''}</div>`);
+    (a.type === 'transfer' ? `<div class="muted">${esc(a.wallet || '?')} → ${esc(a.to_wallet || '?')}</div>` : `<div class="muted">${esc(a.category || 'Kategoriya ?')} · ${esc(a.wallet || 'Hamyon ?')}${a.note ? ' · ' + esc(a.note) : ''}</div>`);
   if (a.kind === 'task') return `<div><b>Task:</b> ${esc(a.title)}</div><div class="muted">${a.due_date ? human(a.due_date) : 'Muddatsiz'}${a.due_time ? ' ' + esc(a.due_time) : ''}</div>`;
   return `<div><b>Eslatma:</b> ${esc(a.text)}</div><div class="muted">${human(a.date)}${a.time ? ' ' + esc(a.time) : ''}</div>`;
 }
 function renderChat() {
   const el = $('#chat'); if (!el) return;
   const list = CHAT.length ? CHAT : [{ me: 0, text: 'Salom! Ilova haqida savol bering yoki oddiy gap bilan buyruq yozing:\n• “taksi 25 ming kartadan”\n• “kartadan naqdga 500 ming”\n• “ertaga 10:00 da hisobotni eslat”' }];
-  el.innerHTML = list.map((m, i) => `<div class="msg ${m.me ? 'me' : 'ai'}">${esc(m.text)}${m.action ? `<div class="act">${actText(m.action)}${m.status ? `<div style="margin-top:8px;font-weight:600">${m.status}</div>` : `<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-ca="ok" data-i="${i}">Saqlash</button><button class="btn sm sec" style="flex:1" data-ca="edit" data-i="${i}">Tahrirlash</button></div>`}</div>` : ''}</div>`).join('') + (CHAT.busy ? '<div class="msg ai muted">Yozmoqda…</div>' : '');
+  el.innerHTML = list.map((m, i) => `<div class="msg ${m.me ? 'me' : 'ai'}">${esc(m.text)}${m.action ? `<div class="act">${actText(m.action)}${m.status ? `<div style="margin-top:8px;font-weight:600">${m.status}</div>` : m.action.need && m.action.need.length ? needChips(m.action, i) : `<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-ca="ok" data-i="${i}">Saqlash</button><button class="btn sm sec" style="flex:1" data-ca="edit" data-i="${i}">Tahrirlash</button></div>`}</div>` : ''}</div>`).join('') + (CHAT.busy ? '<div class="msg ai muted">Yozmoqda…</div>' : '');
   el.scrollTop = el.scrollHeight;
 }
 async function chatAsk(q) {
@@ -1045,7 +1093,12 @@ async function chatAsk(q) {
     catch (e) { toast('⚠️ ' + e.message, 3000); }
   }
   if (!r || (!r.reply && !r.action)) r = localChat(q);
-  CHAT.busy = false; CHAT.push({ me: 0, text: r.reply || 'Tayyor.', action: r.action || null }); renderChat();
+  let text = r.reply || 'Tayyor.';
+  if (r.action && r.action.kind === 'tx') {
+    r.action.need = needOf(r.action, q);
+    text = TT[r.action.type][1] + ' — ' + money(r.action.amount) + '. ' + (r.action.need.length ? 'Bir-ikki narsani aniqlashtiraylik:' : 'Tekshiring va “Saqlash” ni bosing.');
+  }
+  CHAT.busy = false; CHAT.push({ me: 0, text, action: r.action || null }); renderChat();
 }
 function runAction(a, edit) {
   const t = today();
@@ -1067,11 +1120,34 @@ function runAction(a, edit) {
   if (edit) { closeSheet(); remForm(null, o); return false; }
   S.reminders.push(Object.assign({ done: 0, sent: 0, created_at: nowStr() }, o)); send('rem.save', o); return true;
 }
+/** Ovozli xabar: MediaRecorder → base64 → server (Groq Whisper) → matn → chatAsk */
+let REC = null;
+async function voiceRec(btn, inp) {
+  if (REC) { REC.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Bu qurilmada ovoz yozib bo‘lmaydi');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('Mikrofonga ruxsat berilmadi'); }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined), parts = [], t0 = Date.now();
+  REC = rec; btn.classList.add('rec'); haptic();
+  const ph = inp.placeholder, tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); inp.placeholder = 'Gapiring… 0:' + pad(s) + ' (to‘xtatish — qayta bosing)'; if (s >= 60) rec.stop(); }, 300);
+  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  rec.onstop = async () => {
+    clearInterval(tick); REC = null; btn.classList.remove('rec'); inp.placeholder = ph; stream.getTracks().forEach(t => t.stop());
+    if (Date.now() - t0 < 700) return toast('Juda qisqa. Bosib gapiring, keyin yana bosing');
+    const blob = new Blob(parts, { type: rec.mimeType || mime || 'audio/webm' });
+    const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
+    CHAT.busy = true; renderChat();
+    try { const r = await api('voice', { audio: b64, mime: blob.type }); CHAT.busy = false; if (r && r.text) chatAsk(r.text); else { renderChat(); toast('Ovoz tushunilmadi, qayta urinib ko‘ring'); } }
+    catch (e) { CHAT.busy = false; renderChat(); toast('⚠️ ' + e.message, 3000); }
+  };
+  rec.start();
+}
 function helpChat(prefill) {
   openSheet(`<h2>AI yordamchi<button class="icon-btn" data-close aria-label="Yopish">${ic('close')}</button></h2>
     <div class="chat" id="chat"></div>
     <div class="strip" id="chatSug" style="margin:0 -16px;padding:0 16px 10px">${CHAT_SUG.map(x => `<button class="pp" style="padding:7px 12px" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-    <div class="cin"><input id="chatIn" placeholder="Savol yoki buyruq yozing…" autocomplete="off" aria-label="Savol"><button id="chatSend" aria-label="Yuborish">${ic('send')}</button></div>
+    <div class="cin"><input id="chatIn" placeholder="Savol yoki buyruq yozing…" autocomplete="off" aria-label="Savol">${S.voice && !DEMO ? `<button id="chatMic" class="mic" aria-label="Ovoz yozish">${ic('mic')}</button>` : ''}<button id="chatSend" aria-label="Yuborish">${ic('send')}</button></div>
     <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px"><a href="#" id="chatOnb" style="color:var(--link)">Tanishtiruvni qayta ko'rish</a><span class="muted">${S.ai && !DEMO ? 'AI ulangan' : 'Oddiy rejim'}</span></div>`, ov => {
     const q = z => ov.querySelector(z), inp = q('#chatIn');
     q('[data-close]').onclick = closeSheet;
@@ -1080,8 +1156,11 @@ function helpChat(prefill) {
     q('#chatSend').onclick = go;
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     q('#chatSug').onclick = e => { const b = e.target.closest('[data-q]'); if (b) chatAsk(b.dataset.q); };
+    const mic = q('#chatMic'); if (mic) mic.onclick = () => voiceRec(mic, inp);
     q('#chatOnb').onclick = e => { e.preventDefault(); closeSheet(); onboarding(0); };
     q('#chat').onclick = e => {
+      const cw = e.target.closest('[data-cw]');
+      if (cw) { const m = CHAT[num(cw.dataset.i)]; if (!m || !m.action || m.status) return; m.action[cw.dataset.cw] = cw.dataset.v; m.action.need = (m.action.need || []).filter(x => x !== cw.dataset.cw); if (!m.action.need.length) m.text = TT[m.action.type][1] + ' — ' + money(m.action.amount) + '. Tekshiring va “Saqlash” ni bosing.'; haptic(); renderChat(); return; }
       const b = e.target.closest('[data-ca]'); if (!b) return;
       const m = CHAT[num(b.dataset.i)]; if (!m || !m.action || m.status) return;
       const ok = runAction(m.action, b.dataset.ca === 'edit');
@@ -1784,7 +1863,7 @@ function vFinance() {
   const F = finCalc();
   const body = ({ home: fHome, tx: fTx, wallets: fWallets, budget: fBudget, plans: fPlans, debts: fDebts, fstats: fStats })[finSeg](F);
   const warn = missingRate.size ? `<div class="card" style="color:#b7791f">⚠️ ${[...missingRate].join(', ')} kursi yo‘q — umumiy summalarda hisobga olinmadi. ⚙️ Sozlamalar → Moliya → Valyuta kurslari.</div>` : '';
-  return `<div class="seg tabs">${segs.map(([k, l]) => `<button class="${finSeg === k ? 'on' : ''}" data-act="fnSeg" data-v="${k}">${l}</button>`).join('')}</div>` + warn + body;
+  return tabBar('fnSeg', finSeg, segs, 4) + warn + body;
 }
 
 function fHome(F) {
@@ -1876,7 +1955,7 @@ function fDebts(F) {
     <div class="grow"><div class="t">${esc(d.person)}</div><div class="muted">${d.bal > 0 ? 'U sizga qarz' : d.bal < 0 ? 'Siz unga qarzsiz' : 'Yopilgan'}${due[d.k] && Math.abs(d.bal) >= 0.01 ? ` · <span class="${due[d.k] < today() ? 'neg' : ''}">muddat ${human(due[d.k])}</span>` : ''}</div></div>
     <div class="amt"><b class="${d.bal > 0 ? 'pos' : d.bal < 0 ? 'neg' : ''}">${money(d.bal, d.cur, '+')}</b></div></div>`;
   let h = `<div class="card"><div class="kpis"><div class="kpi"><b class="pos" style="font-size:18px">${sh('+', toMe)}</b><span>Menga qarzdorlar</span></div><div class="kpi"><b class="neg" style="font-size:18px">${sh('−', iOwe)}</b><span>Mening qarzlarim</span></div></div>
-    <div class="muted" style="margin-top:8px;font-size:12px"><b class="pos">+</b> — u sizga qarz · <b class="neg">−</b> — siz unga qarzsiz</div>
+    <div class="muted" style="margin-top:8px;font-size:12px"><b class="pos">+</b> u sizga qarz · <b class="neg">−</b> siz unga qarzsiz</div>
     <div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-act="fnNew" data-type="lend">📤 Qarz berdim</button><button class="btn sm" style="flex:1" data-act="fnNew" data-type="borrow">📥 Qarz oldim</button></div></div>`;
   h += `<div class="card">${open.length ? open.map(row).join('') : '<div class="empty">Ochiq qarz yo‘q 👌</div>'}</div>`;
   if (closed.length) h += `<div class="card"><details><summary>Yopilgan hisob-kitoblar (${closed.length})</summary>${closed.map(row).join('')}</details></div>`;
@@ -2480,6 +2559,16 @@ document.getElementById('setBtn').addEventListener('click', () => {
 document.getElementById('app').addEventListener('input', e => {
   if (e.target.id === 'wq') { wordQuery = e.target.value; const p = e.target.selectionStart; render(); const n = $('#wq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }
 });
+document.getElementById('app').addEventListener('change', e => {
+  const ta = e.target.dataset && e.target.dataset.tabact;
+  if (ta && e.target.value) { const b = document.createElement('button'); b.dataset.act = ta; b.dataset.v = e.target.value; b.style.display = 'none'; $('#app').appendChild(b); b.click(); }
+});
+/* Kompyuterda: sichqoncha g'ildiragi bilan gorizontal ro'yxatlarni surish */
+document.addEventListener('wheel', e => {
+  const el = e.target.closest && e.target.closest('.seg,.strip,.hrow,.wl');
+  if (!el || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth + 2) return;
+  el.scrollLeft += e.deltaY; e.preventDefault();
+}, { passive: false });
 document.getElementById('app').addEventListener('change', e => { if (e.target.id === 'fTaskSeg') { taskSeg = e.target.value; render(); } if (e.target.id === 'fTaskWho') { taskWho = e.target.value; render(); } if (e.target.id === 'wdeck') { wordDeck = e.target.value; render(); } if (e.target.id === 'wkind') { wordKind = e.target.value; render(); } });
 
 document.getElementById('app').addEventListener('click', e => {
