@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Kundalik — Tasklar, Odatlar, So'zlar</title>
+<title>Kundalik — Tasklar, Moliya, Odatlar, So'zlar</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -117,6 +117,36 @@ textarea{min-height:80px;resize:vertical}
 .desc{font-size:12px;color:var(--hint);margin-top:2px;white-space:pre-line}
 .set-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--sep)}
 .set-item:last-child{border-bottom:0}
+/* v1.3 moliya */
+nav button{font-size:10.5px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.fbal .big{font-size:28px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.qa button{border:0;background:var(--card);color:var(--text);border-radius:12px;padding:10px 2px;font-size:12px;cursor:pointer}
+.sheet .qa button{background:var(--bg2)}
+.qa button b{display:block;font-size:20px;font-weight:400;margin-bottom:2px}
+.wl{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:2px 14px 4px;scrollbar-width:none}
+.wl::-webkit-scrollbar{display:none}
+.wcard{flex:none;min-width:128px;background:var(--bg2);border-radius:12px;padding:10px 12px;cursor:pointer}
+.wcard .wi{font-size:20px}.wcard span{font-size:12px;color:var(--hint)}
+.wcard b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
+.fi{width:38px;height:38px;border-radius:12px;background:var(--bg2);display:grid;place-items:center;font-size:19px;flex:none}
+.sheet .fi{background:var(--bg)}
+.amt{text-align:right;white-space:nowrap;font-size:14px}
+.amtbox{display:flex;align-items:center;gap:8px;margin:10px 0 2px}
+.amtbox input{font-size:28px;font-weight:700;padding:10px 12px}
+.amtbox span{font-size:18px;color:var(--hint);flex:none}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.filters select{padding:8px 10px;font-size:13px}
+.brow{padding:8px 0;border-bottom:1px solid var(--sep);cursor:pointer}.brow:last-child{border-bottom:0}
+.bars2{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}
+.bars2>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--hint)}
+.bars2 .pair{display:flex;gap:2px;align-items:flex-end;width:100%;height:85%}
+.bars2 .pair i{flex:1;border-radius:3px 3px 0 0;min-height:2px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--hint);margin-top:4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.advice{white-space:pre-line;font-size:14px;line-height:1.5}
+details summary{cursor:pointer;color:var(--hint);font-size:13px;padding:4px 0}
 </style>
 </head>
 <body>
@@ -127,6 +157,7 @@ textarea{min-height:80px;resize:vertical}
 <nav id="nav">
   <button data-tab="today" class="on"><b>☀️</b>Bugun</button>
   <button data-tab="tasks"><b>📋</b>Tasklar</button>
+  <button data-tab="finance"><b>💰</b>Moliya</button>
   <button data-tab="habits"><b>🎯</b>Odatlar</button>
   <button data-tab="words"><b>🧠</b>So'zlar</button>
   <button data-tab="stats"><b>📊</b>Statistika</button>
@@ -136,7 +167,7 @@ textarea{min-height:80px;resize:vertical}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -147,7 +178,8 @@ const WD = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
 const PRI = { 3: ['Yuqori', 'red'], 2: ["O'rta", 'amber'], 1: ['Past', ''] };
 
-let S = { user: null, tasks: [], recurring: [], habits: [], habitLog: [], cards: [], reviews: [], ai: false };
+let S = { user: null, tasks: [], recurring: [], habits: [], habitLog: [], cards: [], reviews: [], ai: false,
+  wallets: [], fcats: [], ftx: [], budgets: [], fplans: [], finBase: { since: '', wallets: {}, debts: {} }, rates: {} };
 let tab = 'today', prevTab = 'today', taskSeg = 'active', taskWho = '', wordSeg = 'all', wordDeck = '', wordQuery = '';
 
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('secondary_bg_color'); } catch (e) {} }
@@ -202,7 +234,7 @@ function send(action, payload) {
 
 function applySnapshot(d) {
   if (!d) return;
-  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'ai'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'ai', 'wallets', 'fcats', 'ftx', 'budgets', 'fplans', 'finBase', 'rates'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
   saveLocal(); render();
 }
 
@@ -235,6 +267,7 @@ function demoApi(action, p) {
         { id: uid(), kind: 'goal', name: '20 ta kitob', icon: '🏁', target: 20, unit: 'kitob', end_date: addDays(t, 200), start_date: t, active: 1 }];
       S.tasks = [{ id: uid(), title: 'Mini app’ni sozlash', category: 'Ish', priority: 3, due_date: t, due_time: '18:00', status: 'open', created_at: nowStr() }];
     }
+    if (!S.wallets.length && !S.fcats.length) demoFin();
     genRecurringLocal(); return null;
   }
   if (action === 'recur.save' || action === 'recur.delete') { genRecurringLocal(); return null; }
@@ -375,7 +408,7 @@ const dueCards = () => S.cards.filter(c => num(c.box) < MAX_BOX && (!c.next_revi
 const decks = () => [...new Set(S.cards.map(c => c.deck || 'Umumiy'))].sort();
 
 /* ===================== RENDER ===================== */
-const TITLES = { today: 'Bugun', tasks: 'Tasklar', habits: 'Odatlar va maqsadlar', words: "So'z kartalari", stats: 'Statistika', settings: 'Sozlamalar' };
+const TITLES = { today: 'Bugun', tasks: 'Tasklar', finance: 'Moliya', habits: 'Odatlar va maqsadlar', words: "So'z kartalari", stats: 'Statistika', settings: 'Sozlamalar' };
 
 function render() {
   $('#title').textContent = TITLES[tab];
@@ -383,9 +416,9 @@ function render() {
   renderWho();
   $('#subtitle').textContent = d.getDate() + '-' + MONTHS[d.getMonth()] + ', ' + ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][d.getDay()] + (DEMO ? ' · DEMO' : '');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#fab').style.display = tab === 'stats' || tab === 'settings' ? 'none' : 'block';
+  $('#fab').style.display = tab === 'stats' || tab === 'settings' || (tab === 'finance' && finSeg === 'fstats') ? 'none' : 'block';
   $('#settingsBtn').style.opacity = tab === 'settings' ? '1' : '.75';
-  $('#app').innerHTML = ({ today: vToday, tasks: vTasks, habits: vHabits, words: vWords, stats: vStats, settings: vSettings })[tab]();
+  $('#app').innerHTML = ({ today: vToday, tasks: vTasks, finance: vFinance, habits: vHabits, words: vWords, stats: vStats, settings: vSettings })[tab]();
   syncBack();
 }
 
@@ -461,6 +494,11 @@ function vToday() {
   const sunday = new Date().getDay() === 0;
   let h = `<div class="card row"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
     <div class="grow"><b>${doneItems} / ${totalItems} bajarildi</b><div class="muted">${todays.length} task${inProg ? ` (⏳ ${inProg})` : ''} · ${habits.length} odat${overdue.length ? ` · <span style="color:var(--bad)">${overdue.length} kechikkan</span>` : ''}</div></div></div>`;
+  if (S.wallets.some(w => num(w.archived) !== 1)) {
+    const te = sumBy(S.ftx.filter(x => x.date === t), 'expense');
+    h += `<div class="card row"><div style="font-size:28px">💰</div><div class="grow"><b>Bugun xarajat: ${money(te)}</b><div class="muted">Balans: ${bal(totalBalance(finCalc()))}</div></div>
+      <button class="btn sm" data-act="fnNew" data-type="expense">➖ Xarajat</button></div>`;
+  }
   if (S.cards.length) h += `<div class="card row"><div style="font-size:28px">🧠</div><div class="grow"><b>${due ? due + " ta so'z takrorlash kerak" : "Bugungi so'zlar takrorlandi ✓"}</b><div class="muted">${sunday ? 'Bugun haftalik test kuni!' : `Jami ${S.cards.length} ta karta`}</div></div>
     <button class="btn sm" data-act="quiz" data-mode="${sunday ? 'weekly' : 'daily'}">${sunday ? 'Haftalik' : 'Boshlash'}</button></div>`;
   if (overdue.length) h += `<div class="card"><h3 style="color:var(--bad)">🔴 Muddati o'tgan</h3>${overdue.map(x => taskRow(x, true)).join('')}</div>`;
@@ -515,6 +553,11 @@ function vSettings() {
   h += `<div class="card"><h3>📋 Tasklar</h3>
     <label class="f">Ijrochilar ro'yxati (vergul bilan)</label><input id="setPeople" value="${esc(peopleList().join(', '))}" placeholder="O'zim, Sardor, Bobur, Maftuna">
     <label class="f">Kategoriyalar (vergul bilan)</label><input id="setCats" value="${esc(catList().join(', '))}"></div>`;
+  h += `<div class="card"><h3>💰 Moliya</h3>
+    <label class="f">Asosiy valyuta (jami balans va statistika shu valyutada)</label><select id="setFinCur">${Object.keys(CUR).map(c => `<option value="${c}" ${c === baseCur() ? 'selected' : ''}>${c} (${CUR[c]})</option>`).join('')}</select>
+    <label class="f">Valyuta kurslari, 1 birlik = so'm (ixtiyoriy)</label><input id="setRates" value="${esc(u.fin_rates || '')}" placeholder="USD=12850, EUR=13900">
+    <div class="muted" style="font-size:12px;margin-top:4px">Bo'sh qoldirsangiz Markaziy bank (cbu.uz) kursi olinadi${S.rates && S.rates.USD ? ` · hozir: 1 USD = ${fmtN(num(S.rates.USD), 2)} so'm${S.rates._date ? ' (' + esc(S.rates._date) + ')' : ''}` : ''}.</div>
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn sm sec" data-act="fnCats">🏷 Kategoriyalar</button><button class="btn sm sec" data-act="fnWallets">👛 Hamyonlar</button></div></div>`;
   h += `<div class="card"><h3>🧠 So'zlar</h3>
     <label class="f">Kunlik testda nechta so'z</label><select id="setQuiz">${[5, 10, 15, 20, 30].map(n => `<option ${num(u.quiz_size || 10) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
   h += `<button class="btn" data-act="saveSettings">Saqlash</button>`;
@@ -977,6 +1020,978 @@ function renderQResult(el) {
   if (r) r.onclick = () => { Q = { mode: Q.mode, cards: shuffle(Q.wrong), i: 0, answers: [], wrong: [], answered: false, flushed: 0 }; renderQ(); };
 }
 
+/* ===================== MOLIYA ===================== */
+const CUR = { UZS: "so'm", USD: '$', EUR: '€', RUB: '₽', KZT: '₸', GBP: '£', CNY: '¥', TRY: '₺', AED: 'AED' };
+const TT = { expense: ['➖', 'Xarajat'], income: ['➕', 'Daromad'], transfer: ['🔁', "O'tkazma"], lend: ['📤', 'Qarz berdim'], borrow: ['📥', 'Qarz oldim'], collect: ['↩️', 'Qarzni qaytarib oldim'], repay: ['✅', 'Qarzimni qaytardim'], adjust: ['⚖️', 'Balans tuzatish'] };
+const DEBT_T = ['lend', 'borrow', 'collect', 'repay'];
+const PK = { save: ['💰', "Pul yig'ish"], expense: ['➖', 'Xarajat'], income: ['➕', 'Daromad'], lend: ['📤', 'Qarz berish'], borrow: ['📥', 'Qarz olish'], repay: ['✅', 'Qarzni qaytarish'], collect: ['↩️', 'Qarzni undirish'] };
+const PLAN_IN = ['income', 'borrow', 'collect'];
+const DEFAULT_FCATS = [
+  ['expense', '🛒', 'Oziq-ovqat'], ['expense', '🍽', 'Kafe va restoran'], ['expense', '🚕', 'Transport'], ['expense', '🏠', 'Uy va kommunal'],
+  ['expense', '📱', 'Aloqa va internet'], ['expense', '👕', 'Kiyim'], ['expense', '💊', 'Sog‘liq'], ['expense', '🎓', 'Ta‘lim'],
+  ['expense', '🎉', 'Ko‘ngilochar'], ['expense', '🎁', 'Sovg‘alar'], ['expense', '👨‍👩‍👧', 'Oila va bolalar'], ['expense', '💼', 'Biznes xarajati'],
+  ['expense', '💳', 'Kredit va to‘lovlar'], ['expense', '📦', 'Boshqa xarajat'],
+  ['income', '💰', 'Oylik'], ['income', '💼', 'Biznes daromadi'], ['income', '🎁', 'Sovg‘a / bonus'], ['income', '📈', 'Investitsiya'], ['income', '💵', 'Boshqa daromad'],
+];
+/** Avto-kategoriya lug'ati (o'zbek/rus). Kalit — standart kategoriya nomi. Apostrof variantlari uchun ".?" */
+const FIN_DICT = {
+  'Oziq-ovqat': 'non|go.?sht|sabzavot|meva|bozor|korzinka|makro|havas|supermarket|magazin|do.?kon|oziq|sut|tuxum|guruch|shakar|kartoshka|продукт|хлеб|мяс|магазин|рынок|овощ',
+  'Kafe va restoran': 'kafe|cafe|restoran|osh|lavash|burger|evos|kfc|oqtepa|pizza|choyxona|somsa|shashlik|kofe|coffee|tushlik|nonushta|кафе|ресторан|обед|ужин|кофе|доставк',
+  'Transport': 'taksi|taxi|yandex|mytaxi|benzin|metan|propan|zapravka|avtobus|metro|yo.?l kira|parkovka|moyka|такси|бензин|метро|автобус|парковк',
+  'Uy va kommunal': 'ijara|kvartira|kommunal|svet|elektr|gaz|suv|chiqindi|remont|ta.?mir|аренд|квартир|коммунал|свет|газ|ремонт',
+  'Aloqa va internet': 'telefon|internet|uzmobile|beeline|ucell|mobiuz|humans|uztelecom|paynet|wifi|связь|интернет|телефон',
+  'Kiyim': 'kiyim|krossovka|oyoq kiyim|ko.?ylak|shim|kurtka|palto|одежд|обувь|куртк',
+  'Sog‘liq': 'dori|apteka|dorixona|shifokor|klinika|stomatolog|tish|analiz|аптек|лекарств|врач|клиник',
+  'Ta‘lim': 'kurs|kitob|o.?qish|kontrakt|repetitor|maktab|universitet|dars|курс|книг|учеб|школ',
+  'Ko‘ngilochar': 'kino|o.?yin|netflix|spotify|youtube|konsert|sayohat|dam olish|bilet|кино|игр|концерт|подписк',
+  'Sovg‘alar': 'sovg.?a|tug.?ilgan kun|to.?y|gul|подар|цвет',
+  'Oila va bolalar': 'bola|bog.?cha|ota.?ona|oila|детск',
+  'Kredit va to‘lovlar': 'kredit|nasiya|bo.?lib|ipoteka|кредит|рассрочк|ипотек',
+  'Oylik': 'oylik|maosh|avans|ish haqi|зарплат|аванс',
+  'Biznes daromadi': 'savdo|sotuv|mijoz|klient|buyurtma|продаж|клиент',
+  'Sovg‘a / bonus': 'bonus|mukofot|premiya|sovg.?a|преми|бонус|подар',
+  'Investitsiya': 'dividend|aksiya|depozit|foiz|keshbek|cashback|кэшбэк|дивиденд|вклад|процент',
+};
+let finSeg = 'home', fstatPer = 'month', fx = { q: '', per: 'month', type: '', wal: '', cat: '' };
+let hideBal = localStorage.getItem('hide_bal') === '1';
+let missingRate = new Set();
+
+/* ---- raqamlar ---- */
+/** "25 000", "25k", "25 ming", "1,5 mln", "-3000" → son */
+function parseAmt(s) {
+  s = String(s == null ? '' : s).toLowerCase().replace(/[  ]/g, ' ').replace(/−/g, '-').trim();
+  const m = s.match(/(-?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?)\s*(mlrd|млрд|mln|млн|million|m|ming|тыс|k|к)?(?![\p{L}])/u);
+  if (!m) return 0;
+  let n = Number(m[1].replace(/ /g, '').replace(',', '.'));
+  const u = m[2] || '';
+  if (/mlrd|млрд/.test(u)) n *= 1e9; else if (/mln|млн|million|^m$/.test(u)) n *= 1e6; else if (/ming|тыс|^k$|^к$/.test(u)) n *= 1e3;
+  return isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+/** Izohdagi summa: faqat birligi bor yoki >= 500 bo'lsa ("2 ta non" — summa emas) */
+function noteAmount(s) {
+  const m = String(s).toLowerCase().match(/\d[\d\s.,]*\s*(mlrd|млрд|mln|млн|m|ming|тыс|k|к)?(?![\p{L}])/u);
+  if (!m) return 0;
+  const v = parseAmt(m[0]);
+  return m[1] || v >= 500 ? v : 0;
+}
+const fmtN = (v, dec) => Math.abs(v).toLocaleString('ru-RU', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/[  ]/g, ' ');
+const decOf = (v, c) => c === 'UZS' ? 0 : (Math.abs(v - Math.round(v)) > 0.004 ? 2 : 0);
+function money(v, c, sign) {
+  c = c || baseCur(); v = Math.round((Number(v) || 0) * 100) / 100;
+  return (v < 0 ? '−' : sign === '+' && v > 0 ? '+' : '') + fmtN(v, decOf(v, c)) + ' ' + (CUR[c] || c);
+}
+const bal = (v, c) => hideBal ? '••• ' + (CUR[c || baseCur()] || c) : money(v, c);
+const fmtIn = v => (v < 0 ? '-' : '') + fmtN(v, decOf(v, 'X'));
+const sh = (sign, v) => Math.abs(v) < 0.5 ? '0' : sign + short(v);
+/** Uzoq sanalarga yil qo'shadi */
+const humanY = d => { const h = human(d); return /^\d/.test(h) && d.slice(0, 4) !== today().slice(0, 4) ? h + ' ' + d.slice(0, 4) : h; };
+function short(v) {
+  const a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e9) return s + +(a / 1e9).toFixed(1) + ' mlrd';
+  if (a >= 1e6) return s + +(a / 1e6).toFixed(1) + ' mln';
+  if (a >= 1e4) return s + Math.round(a / 1e3) + 'k';
+  return s + fmtN(a, a < 100 && a % 1 ? 2 : 0);
+}
+
+/* ---- valyuta ---- */
+const baseCur = () => ((S.user || {}).fin_currency) || 'UZS';
+function manualRates() {
+  const o = {};
+  String((S.user || {}).fin_rates || '').split(/[,;\n]/).forEach(p => { const m = p.match(/([A-Za-z]{3})\s*[=:]\s*([\d\s.,]+)/); if (m) o[m[1].toUpperCase()] = parseAmt(m[2]); });
+  return o;
+}
+function rateUZS(c) { if (!c || c === 'UZS') return 1; return manualRates()[c] || num((S.rates || {})[c]) || 0; }
+function conv(v, from, to) {
+  from = from || 'UZS'; to = to || baseCur();
+  if (from === to || !v) return v;
+  const r1 = rateUZS(from), r2 = rateUZS(to);
+  if (!r1 || !r2) { missingRate.add(!r1 ? from : to); return 0; }
+  return v * r1 / r2;
+}
+const toBase = (v, c) => conv(v, c, baseCur());
+
+/* ---- hisob-kitob ---- */
+/** + = u menga qarz, − = men unga qarzman (server finEffects_ bilan bir xil) */
+function fEff(t) {
+  const a = num(t.amount), w = [];
+  let p = null;
+  if (t.type === 'expense') w.push([t.wallet_id, -a]);
+  else if (t.type === 'income' || t.type === 'adjust') w.push([t.wallet_id, a]);
+  else if (t.type === 'transfer') { w.push([t.wallet_id, -a]); w.push([t.to_wallet_id, t.to_amount === '' || t.to_amount == null ? a : num(t.to_amount)]); }
+  else if (t.type === 'lend' || t.type === 'repay') { w.push([t.wallet_id, -a]); p = a; }
+  else if (t.type === 'borrow' || t.type === 'collect') { w.push([t.wallet_id, a]); p = -a; }
+  return { w, p };
+}
+function finCalc() {
+  const fb = S.finBase || {}, wb = Object.assign({}, fb.wallets), db = Object.assign({}, fb.debts);
+  S.wallets.forEach(w => { wb[w.id] = (num(wb[w.id]) || 0) + num(w.initial); });
+  S.ftx.forEach(t => {
+    const e = fEff(t);
+    e.w.forEach(([w, d]) => { if (w) wb[w] = (wb[w] || 0) + d; });
+    if (e.p !== null && t.person) { const k = t.person + '|' + (t.currency || 'UZS'); db[k] = (db[k] || 0) + e.p; }
+  });
+  [wb, db].forEach(o => Object.keys(o).forEach(k => { o[k] = Math.round(num(o[k]) * 100) / 100; }));
+  return { wb, db };
+}
+const bySort = (a, b) => num(a.sort) - num(b.sort) || String(a.created_at).localeCompare(String(b.created_at));
+const activeWallets = () => S.wallets.filter(w => num(w.archived) !== 1).sort(bySort);
+const walletBy = id => S.wallets.find(w => w.id === id);
+const fcatsOf = kind => S.fcats.filter(c => num(c.archived) !== 1 && (c.kind || 'expense') === kind).sort(bySort);
+const catIcon = name => (S.fcats.find(c => c.name === name) || {}).icon || '📦';
+const totalBalance = F => activeWallets().reduce((s, w) => s + toBase(F.wb[w.id] || 0, w.currency), 0);
+const txB = t => toBase(num(t.amount), t.currency);
+const sumBy = (list, type) => list.filter(t => t.type === type).reduce((s, t) => s + txB(t), 0);
+const txSorted = () => S.ftx.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.created_at).localeCompare(String(a.created_at)));
+const monthStart = d => d.slice(0, 8) + '01';
+const addMonths = (s, n) => { const p = parseD(s); return dstr(new Date(p.getFullYear(), p.getMonth() + n, 1)); };
+const daysInMonth = s => { const p = parseD(s); return new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate(); };
+const monthEnd = s => addDays(addMonths(s, 1), -1);
+function perRange(per) {
+  const t = today(), ms = monthStart(t);
+  if (per === 'month') return [ms, t, 'Bu oy'];
+  if (per === 'prev') return [addMonths(ms, -1), addDays(ms, -1), "O'tgan oy"];
+  if (per === '3m') return [addMonths(ms, -2), t, '3 oy'];
+  if (per === 'year') return [addMonths(ms, -11), t, '12 oy'];
+  if (per === 'week') return [mondayOf(t), t, 'Bu hafta'];
+  return ['0000-00-00', '9999-99-99', 'Hammasi'];
+}
+const inR = (t, r) => t.date >= r[0] && t.date <= r[1];
+function persons() {
+  const seen = {};
+  txSorted().forEach(t => { if (t.person && !seen[t.person]) seen[t.person] = 1; });
+  Object.keys((S.finBase || {}).debts || {}).forEach(k => { const p = k.slice(0, k.lastIndexOf('|')); if (!seen[p]) seen[p] = 1; });
+  S.fplans.forEach(p => { if (p.person && !seen[p.person]) seen[p.person] = 1; });
+  return Object.keys(seen);
+}
+function debtList(F) {
+  return Object.keys(F.db).map(k => { const i = k.lastIndexOf('|'); return { k, person: k.slice(0, i), cur: k.slice(i + 1), bal: F.db[k] }; });
+}
+function nextPlanDate(d, rep) {
+  if (rep === 'week') return addDays(d, 7);
+  const p = parseD(d), n = new Date(p.getFullYear(), p.getMonth() + 1, 1), last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+  return dstr(new Date(n.getFullYear(), n.getMonth(), Math.min(p.getDate(), last)));
+}
+function budgetStat(b) {
+  const t = today(), start = b.period === 'week' ? mondayOf(t) : monthStart(t);
+  const total = b.period === 'week' ? 7 : daysInMonth(t), passed = diffDays(start, t) + 1;
+  const spent = S.ftx.filter(x => x.type === 'expense' && x.date >= start && x.date <= t && (!b.category || x.category === b.category)).reduce((s, x) => s + txB(x), 0);
+  const lim = num(b.amount), left = lim - spent;
+  // prognoz: katta bir martalik to'lovlar (limitning 25%+) tempga qo'shilmaydi
+  const small = S.ftx.filter(x => x.type === 'expense' && x.date >= start && x.date <= t && (!b.category || x.category === b.category) && !x.plan_id && txB(x) < lim * 0.25).reduce((s, x) => s + txB(x), 0);
+  return { spent, lim, left, pct: lim ? Math.round(spent / lim * 100) : 0, proj: spent + small / passed * (total - passed), perDay: left > 0 ? left / (total - passed + 1) : 0 };
+}
+const activeBudgets = () => S.budgets.filter(b => num(b.active) !== -1 && num(b.active) !== 0);
+function planGot(p, F) {
+  const w = walletBy(p.wallet_id);
+  return w ? conv(F.wb[w.id] || 0, w.currency || 'UZS', p.currency || baseCur()) : num(p.saved);
+}
+
+/** Prognoz: shu oy oxiri va 3/6 oydan keyingi balans. */
+function finForecast(F) {
+  const t = today(), ms = monthStart(t), D = daysInMonth(t), d = parseD(t).getDate(), rem = D - d, me = monthEnd(t);
+  const mtx = S.ftx.filter(x => x.date >= ms && x.date <= t);
+  const spent = sumBy(mtx, 'expense'), inc = sumBy(mtx, 'income');
+  const l30 = S.ftx.filter(x => x.type === 'expense' && x.date > addDays(t, -30) && x.date <= t), big = l30.reduce((s, x) => s + txB(x), 0) * 0.15;
+  // kunlik temp: rejali va katta bir martalik to'lovlarsiz (ijara kabi) — ular alohida hisoblanadi
+  const varOf = l => l.filter(x => x.type === 'expense' && !x.plan_id && (!big || txB(x) < big)).reduce((s, x) => s + txB(x), 0);
+  const first = S.ftx.reduce((m, x) => x.date < m ? x.date : m, t);
+  const histDays = Math.max(1, Math.min(30, diffDays(first, t) + 1));
+  const a1 = varOf(mtx) / d, a2 = varOf(S.ftx.filter(x => x.date > addDays(t, -30) && x.date <= t)) / histDays;
+  const daily = d >= 5 ? (a1 + a2) / 2 : a2;
+  const pl = S.fplans.filter(p => p.status === 'open' && p.kind !== 'save' && p.date && p.date <= me);
+  const pv = k => pl.filter(p => p.kind === k).reduce((s, p) => s + toBase(num(p.amount), p.currency), 0);
+  const pExp = pv('expense'), pInc = pv('income'), pLend = pv('lend') + pv('repay'), pBor = pv('borrow') + pv('collect');
+  const tot = totalBalance(F);
+  const projExp = spent + daily * rem + pExp, projInc = inc + pInc;
+  const endBal = tot - daily * rem - pExp + pInc - pLend + pBor;
+  const nets = [], exps = [];
+  for (let i = 1; i <= 3; i++) {
+    const a = addMonths(ms, -i), b = monthEnd(a), l = S.ftx.filter(x => x.date >= a && x.date <= b);
+    if (!l.length || a < ((S.finBase || {}).since || '')) continue;
+    const e = sumBy(l, 'expense'); nets.push(sumBy(l, 'income') - e); exps.push(e);
+  }
+  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const avgNet = nets.length ? avg(nets) : projInc - projExp, avgExp = exps.length ? avg(exps) : projExp;
+  return { spent, inc, daily, rem, pExp, pInc, pLend, pBor, projExp, projInc, endBal, tot, avgNet, avgExp, months: nets.length, in3: endBal + avgNet * 3, in6: endBal + avgNet * 6, cushion: avgExp > 0 ? tot / avgExp : 0 };
+}
+
+/* ---- avto-kategoriya ---- */
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const stem = w => w.length > 5 ? w.slice(0, 5) : w;
+const tokens = s => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3 && !/^\d+$/.test(w)).map(stem);
+/** 1) o'zingizning oldingi yozuvlaringiz, 2) kategoriya kalit so'zlari, 3) lug'at. Topilmasa — AI. */
+function guessCat(note, kind) {
+  const cats = fcatsOf(kind); if (!cats.length || !note) return null;
+  const low = note.toLowerCase(), tk = tokens(low), sc = {};
+  if (tk.length) S.ftx.forEach(t => {
+    if (t.type !== kind || !t.category || !t.note) return;
+    const tt = tokens(t.note); tk.forEach(k => { if (tt.includes(k)) sc[t.category] = (sc[t.category] || 0) + 1; });
+  });
+  const best = Object.entries(sc).filter(([c]) => cats.some(z => z.name === c)).sort((a, b) => b[1] - a[1])[0];
+  if (best) return { cat: best[0], src: 'hist' };
+  const test = pat => new RegExp('(^|[^\\p{L}])(' + pat + ')', 'iu').test(low);
+  for (const c of cats) { const kw = listOf(c.keywords).map(escRe).join('|'); if (kw && test(kw)) return { cat: c.name, src: 'kw' }; }
+  for (const c of cats) { const d = FIN_DICT[c.name]; if (d && test(d)) return { cat: c.name, src: 'kw' }; }
+  return null;
+}
+
+/* ---- ko'rinishlar ---- */
+function txRow(t) {
+  const w = walletBy(t.wallet_id), w2 = walletBy(t.to_wallet_id), a = num(t.amount), c = t.currency || 'UZS';
+  let icon = TT[t.type] ? TT[t.type][0] : '•', title = TT[t.type] ? TT[t.type][1] : t.type;
+  if (t.type === 'expense' || t.type === 'income') { icon = catIcon(t.category); title = t.category || title; }
+  if (t.type === 'transfer') title = (w ? w.name : '?') + ' → ' + (w2 ? w2.name : '?');
+  if (DEBT_T.includes(t.type)) title += ' · ' + t.person;
+  const sub = [];
+  if (t.note && t.note !== title) sub.push(esc(t.note));
+  if (w && t.type !== 'transfer') sub.push(esc(w.name));
+  if (t.due_date && (t.type === 'lend' || t.type === 'borrow')) sub.push('⏳ ' + human(t.due_date));
+  const sign = { expense: -1, lend: -1, repay: -1, income: 1, borrow: 1, collect: 1, transfer: 0, adjust: Math.sign(a) }[t.type];
+  let amt;
+  if (t.type === 'transfer') {
+    const c2 = w2 ? w2.currency : c;
+    amt = `<span>${money(a, c)}</span>${c2 !== c ? `<div class="muted">→ ${money(num(t.to_amount), c2)}</div>` : ''}`;
+  } else amt = `<b class="${sign > 0 ? 'pos' : sign < 0 ? 'neg' : ''}">${money(sign < 0 ? -Math.abs(a) : Math.abs(a), c, '+')}</b>`;
+  return `<div class="item" data-act="fnEditTx" data-id="${t.id}"><div class="fi">${esc(icon)}</div><div class="grow"><div class="t">${esc(title)}</div>${sub.length ? `<div class="muted">${sub.join(' · ')}</div>` : ''}</div><div class="amt">${amt}</div></div>`;
+}
+function dayLabel(d) {
+  const h = human(d), p = parseD(d);
+  return h + (/^\d/.test(h) ? (p.getFullYear() !== new Date().getFullYear() ? ' ' + p.getFullYear() : '') + ', ' + WD[(p.getDay() + 6) % 7] : '');
+}
+function txGroups(list) {
+  const g = {};
+  list.forEach(t => (g[t.date] = g[t.date] || []).push(t));
+  return Object.keys(g).sort().reverse().map(d => {
+    const e = sumBy(g[d], 'expense'), i = sumBy(g[d], 'income');
+    return `<div class="card"><h3>${esc(dayLabel(d))}<span class="muted" style="font-weight:400">${i ? `<span class="pos">${sh('+', i)}</span> ` : ''}${e ? `<span class="neg">${sh('−', e)}</span>` : ''}</span></h3>${g[d].map(txRow).join('')}</div>`;
+  }).join('');
+}
+function fbars(data, color) {
+  const max = Math.max(1, ...data.map(d => d.v));
+  return `<div class="bars" style="gap:2px">${data.map(d => `<div><i style="height:${d.v / max * 85}%;${color ? 'background:' + color : ''}"></i>${esc(d.l)}</div>`).join('')}</div><div class="muted" style="font-size:11px">Eng ko'p: ${money(max)}</div>`;
+}
+function monthSeries(n) {
+  const ms = monthStart(today()), out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const a = addMonths(ms, -i), l = S.ftx.filter(x => x.date >= a && x.date <= monthEnd(a));
+    out.push({ l: MONTHS[parseD(a).getMonth()], inc: sumBy(l, 'income'), exp: sumBy(l, 'expense') });
+  }
+  return out;
+}
+function bars2(data) {
+  const max = Math.max(1, ...data.map(d => Math.max(d.inc, d.exp)));
+  return `<div class="bars2">${data.map(d => `<div><div class="pair"><i style="height:${d.inc / max * 100}%;background:var(--ok)"></i><i style="height:${d.exp / max * 100}%;background:var(--bad)"></i></div>${esc(d.l)}</div>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Daromad</span><span><i style="background:var(--bad)"></i>Xarajat</span><span>max ${short(max)}</span></div>`;
+}
+function catBars(list, kind) {
+  const m = {};
+  list.filter(x => x.type === kind).forEach(x => { const k = x.category || 'Boshqa'; m[k] = (m[k] || 0) + txB(x); });
+  const arr = Object.entries(m).sort((a, b) => b[1] - a[1]), tot = arr.reduce((s, x) => s + x[1], 0), max = arr.length ? arr[0][1] : 1;
+  return arr.map(([k, v]) => `<div class="row" style="margin:8px 0;cursor:pointer" data-act="fnCatTx" data-cat="${esc(k)}"><span style="width:24px;font-size:18px">${esc(catIcon(k))}</span>
+    <div class="grow"><div class="row"><span class="grow">${esc(k)}</span><b>${money(v)}</b></div>
+    <div class="row" style="gap:6px"><div class="bar grow"><i style="width:${v / max * 100}%;${kind === 'income' ? 'background:var(--ok)' : ''}"></i></div><span class="muted" style="width:34px;text-align:right">${tot ? Math.round(v / tot * 100) : 0}%</span></div></div></div>`).join('');
+}
+function budgetRow(b) {
+  const s = budgetStat(b), col = s.pct >= 100 ? 'var(--bad)' : s.pct >= 80 ? 'var(--warn)' : 'var(--ok)';
+  return `<div class="brow" data-act="fnEditBudget" data-id="${b.id}"><div class="row"><span class="grow">${esc(b.category ? catIcon(b.category) : '🧾')} ${esc(b.category || 'Umumiy budjet')} <span class="muted">· ${b.period === 'week' ? 'hafta' : 'oy'}</span></span><b style="color:${col}">${s.pct}%</b></div>
+    <div class="bar" style="margin:5px 0"><i style="width:${Math.min(100, s.pct)}%;background:${col}"></i></div>
+    <div class="muted">${money(s.spent)} / ${money(s.lim)} · ${s.left >= 0 ? `qoldi ${money(s.left)} · kuniga ~${short(s.perDay)}` : `<span class="neg">${money(-s.left)} oshib ketdi</span>`}${s.left >= 0 && s.proj > s.lim * 1.02 ? ` · <span style="color:#b7791f">⚠️ prognoz ${short(s.proj)}</span>` : ''}</div></div>`;
+}
+function planRow(p, F) {
+  const t = today(), k = PK[p.kind] || ['•', ''];
+  if (p.kind === 'save') {
+    const got = planGot(p, F), tgt = num(p.amount), pct = tgt ? Math.min(100, Math.round(got / tgt * 100)) : 0, cur = p.currency || baseCur();
+    let pace = '';
+    if (p.date && got < tgt) { const months = Math.max(1, diffDays(t, p.date) / 30.4); pace = diffDays(t, p.date) >= 0 ? ` · oyiga ~${short((tgt - got) / months)} kerak` : ' · <span class="neg">muddat o‘tgan</span>'; }
+    const w = walletBy(p.wallet_id);
+    return `<div class="item"><div class="fi">${k[0]}</div><div class="grow" data-act="fnEditPlan" data-id="${p.id}"><div class="t">${esc(p.title)}</div>
+      <div class="muted">${money(got, cur)} / ${money(tgt, cur)} · ${pct}%${p.date ? ' · ' + humanY(p.date) + 'gacha' : ''}${pace}${w ? ' · ' + esc(w.icon + ' ' + w.name) : ''}</div>
+      <div class="bar" style="margin-top:6px"><i style="width:${pct}%;${pct >= 100 ? 'background:var(--ok)' : ''}"></i></div></div>
+      <button class="btn sm" data-act="fnPlanAdd" data-id="${p.id}">+</button></div>`;
+  }
+  const late = p.status === 'open' && p.date && p.date < t;
+  return `<div class="item ${p.status === 'done' ? 'done' : ''}"><div class="fi">${k[0]}</div><div class="grow" data-act="fnEditPlan" data-id="${p.id}"><div class="t">${esc(p.title)}</div>
+    <div class="muted"><span class="${late ? 'neg' : ''}">${p.date ? humanY(p.date) : 'sanasiz'}</span> · ${k[1]}${p.repeat ? ' · 🔁 ' + (p.repeat === 'week' ? 'har hafta' : 'har oy') : ''}${p.person ? ' · ' + esc(p.person) : ''}${p.category ? ' · ' + esc(p.category) : ''}</div></div>
+    <div class="amt"><b class="${PLAN_IN.includes(p.kind) ? 'pos' : 'neg'}">${money(num(p.amount), p.currency || baseCur())}</b>${p.status === 'open' ? `<div><button class="btn sm" style="margin-top:4px" data-act="fnPlanDo" data-id="${p.id}">✓ Bajarish</button></div>` : ''}</div></div>`;
+}
+
+function vFinance() {
+  missingRate = new Set();
+  const segs = [['home', 'Umumiy'], ['tx', 'Tranzaksiyalar'], ['budget', 'Budjet'], ['plans', 'Rejalar'], ['debts', 'Qarzlar'], ['fstats', 'Statistika']];
+  const F = finCalc();
+  const body = ({ home: fHome, tx: fTx, budget: fBudget, plans: fPlans, debts: fDebts, fstats: fStats })[finSeg](F);
+  const warn = missingRate.size ? `<div class="card" style="color:#b7791f">⚠️ ${[...missingRate].join(', ')} kursi yo‘q — umumiy summalarda hisobga olinmadi. ⚙️ Sozlamalar → Moliya → Valyuta kurslari.</div>` : '';
+  return `<div class="seg">${segs.map(([k, l]) => `<button class="${finSeg === k ? 'on' : ''}" data-act="fnSeg" data-v="${k}">${l}</button>`).join('')}</div>` + warn + body;
+}
+
+function fHome(F) {
+  const t = today(), tot = totalBalance(F), mtx = S.ftx.filter(x => inR(x, perRange('month')));
+  const inc = sumBy(mtx, 'income'), exp = sumBy(mtx, 'expense'), wl = activeWallets();
+  let h = `<div class="card fbal"><div class="row"><div class="grow"><div class="muted">Jami balans</div><div class="big">${bal(tot)}</div></div><button class="icon-btn" data-act="fnHide" title="Yashirish">${hideBal ? '🙈' : '👁'}</button></div>
+    <div class="row" style="gap:8px;margin-top:10px"><div class="kpi grow"><span>Oy daromadi</span><b class="pos" style="font-size:17px">${sh('+', inc)}</b></div><div class="kpi grow"><span>Oy xarajati</span><b class="neg" style="font-size:17px">${sh('−', exp)}</b></div><div class="kpi grow"><span>Sof</span><b style="font-size:17px">${short(inc - exp)}</b></div></div></div>`;
+  h += `<div class="qa"><button data-act="fnNew" data-type="expense"><b>➖</b>Xarajat</button><button data-act="fnNew" data-type="income"><b>➕</b>Daromad</button><button data-act="fnNew" data-type="transfer"><b>🔁</b>O'tkazma</button><button data-act="fnNew" data-type="lend"><b>🤝</b>Qarz</button></div>`;
+  h += `<div class="card"><h3>👛 Hamyonlar <button class="btn sm sec" data-act="fnNewWallet">＋ Hamyon</button></h3><div class="wl">${wl.map(w => `<div class="wcard" data-act="fnWallet" data-id="${w.id}"><div class="wi">${esc(w.icon || '👛')}</div><span>${esc(w.name)}</span><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div>`).join('') || '<div class="empty">Hamyon yo‘q</div>'}</div></div>`;
+  const bs = activeBudgets().map(b => [b, budgetStat(b).pct]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (bs.length) h += `<div class="card"><h3>🧾 Budjet <button class="btn sm sec" data-act="fnSeg" data-v="budget">Hammasi</button></h3>${bs.map(x => budgetRow(x[0])).join('')}</div>`;
+  const dl = debtList(F).filter(d => Math.abs(d.bal) >= 0.01);
+  if (dl.length) {
+    const toMe = dl.filter(d => d.bal > 0).reduce((s, d) => s + toBase(d.bal, d.cur), 0), iOwe = dl.filter(d => d.bal < 0).reduce((s, d) => s + toBase(-d.bal, d.cur), 0);
+    h += `<div class="card" data-act="fnSeg" data-v="debts" style="cursor:pointer"><h3>🤝 Qarzlar <span class="muted">${dl.length} kishi ›</span></h3><div class="row" style="gap:8px"><div class="kpi grow"><span>Menga qarzdorlar</span><b class="pos" style="font-size:17px">${sh('+', toMe)}</b></div><div class="kpi grow"><span>Mening qarzim</span><b class="neg" style="font-size:17px">${sh('−', iOwe)}</b></div></div></div>`;
+  }
+  const up = S.fplans.filter(p => p.status === 'open' && p.kind !== 'save' && p.date && p.date <= addDays(t, 7)).sort((a, b) => a.date.localeCompare(b.date));
+  if (up.length) h += `<div class="card"><h3>📅 Yaqin rejalar <button class="btn sm sec" data-act="fnSeg" data-v="plans">Hammasi</button></h3>${up.slice(0, 4).map(p => planRow(p, F)).join('')}</div>`;
+  if (S.ai) h += adviceCard();
+  const rec = txSorted().slice(0, 6);
+  h += `<div class="card"><h3>🧾 Oxirgi tranzaksiyalar ${rec.length ? '<button class="btn sm sec" data-act="fnSeg" data-v="tx">Hammasi</button>' : ''}</h3>${rec.length ? rec.map(txRow).join('') : '<div class="empty">Hali tranzaksiya yo‘q. “+” yoki “➖ Xarajat” bosing.</div>'}</div>`;
+  return h;
+}
+
+function adviceCard() {
+  let a = null; try { a = JSON.parse(localStorage.getItem('fin_advice') || 'null'); } catch (e) {}
+  return `<div class="card"><h3>✨ AI maslahat ${a ? `<span class="muted" style="font-weight:400">${human(a.date)}</span>` : ''}</h3>
+    ${a ? `<div class="advice">${esc(a.text)}</div>` : '<div class="muted">AI xarajat, budjet, qarz va jamg‘armangizni tahlil qilib aniq maslahat beradi.</div>'}
+    <div style="margin-top:10px"><button class="btn sm ai" data-act="fnAdvice">${a ? '🔄 Yangi maslahat' : '✨ Maslahat olish'}</button></div></div>`;
+}
+
+function fTx() {
+  const r = perRange(fx.per), q = fx.q.toLowerCase();
+  let list = txSorted().filter(t => inR(t, r));
+  if (fx.type) list = list.filter(t => fx.type === 'debt' ? DEBT_T.includes(t.type) : t.type === fx.type);
+  if (fx.wal) list = list.filter(t => t.wallet_id === fx.wal || t.to_wallet_id === fx.wal);
+  if (fx.cat) list = list.filter(t => t.category === fx.cat);
+  if (q) list = list.filter(t => [t.note, t.category, t.person, TT[t.type] && TT[t.type][1], (walletBy(t.wallet_id) || {}).name, String(t.amount)].join(' ').toLowerCase().includes(q));
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+  const cats = [...new Set(S.fcats.filter(c => num(c.archived) !== 1).map(c => c.name).concat(S.ftx.map(t => t.category).filter(Boolean)))];
+  let h = `<input id="xq" placeholder="🔎 Izoh, kategoriya, ism, summa" value="${esc(fx.q)}" style="margin-top:2px">
+    <div class="filters">
+      <select id="xPer">${[['month', 'Bu oy'], ['prev', "O'tgan oy"], ['3m', '3 oy'], ['year', '12 oy'], ['all', 'Hammasi']].map(([v, l]) => opt(v, l, fx.per)).join('')}</select>
+      <select id="xTyp">${[['', 'Barcha turlar'], ['expense', 'Xarajat'], ['income', 'Daromad'], ['transfer', "O'tkazma"], ['debt', 'Qarzlar'], ['adjust', 'Tuzatish']].map(([v, l]) => opt(v, l, fx.type)).join('')}</select>
+      <select id="xWal">${opt('', 'Barcha hamyonlar', fx.wal)}${S.wallets.map(w => opt(w.id, w.icon + ' ' + w.name + (num(w.archived) === 1 ? ' (arxiv)' : ''), fx.wal)).join('')}</select>
+      <select id="xCat">${opt('', 'Barcha kategoriyalar', fx.cat)}${cats.map(c => opt(c, catIcon(c) + ' ' + c, fx.cat)).join('')}</select>
+    </div>`;
+  const inc = sumBy(list, 'income'), exp = sumBy(list, 'expense');
+  h += `<div class="muted" style="margin:4px 2px">${list.length} ta · <span class="pos">+${money(inc)}</span> · <span class="neg">−${money(exp)}</span>${fx.q || fx.type || fx.wal || fx.cat ? ' · <a href="#" data-act="fnClearF" style="color:var(--link)">tozalash</a>' : ''}</div>`;
+  h += list.length ? txGroups(list.slice(0, 400)) : '<div class="card"><div class="empty">Tranzaksiya topilmadi.</div></div>';
+  return h;
+}
+
+function fBudget(F) {
+  const bs = activeBudgets();
+  let h = `<div class="card"><h3>🧾 Budjetlar <button class="btn sm" data-act="fnNewBudget">＋ Budjet</button></h3>${bs.length ? bs.map(budgetRow).join('') : '<div class="empty">Budjet yo‘q. Masalan: “Kafe va restoran — oyiga 800 000 so‘m” yoki umumiy oylik budjet.</div>'}</div>`;
+  const ms = monthStart(today()), used = new Set(bs.map(b => b.category));
+  const m = {};
+  S.ftx.filter(x => x.type === 'expense' && x.date >= ms && !used.has(x.category)).forEach(x => { const k = x.category || 'Boshqa'; m[k] = (m[k] || 0) + txB(x); });
+  const arr = Object.entries(m).sort((a, b) => b[1] - a[1]);
+  if (arr.length && !used.has('')) h += `<div class="card"><h3>Budjetsiz xarajatlar <span class="muted">bu oy</span></h3>${arr.map(([k, v]) => `<div class="row" style="margin:7px 0"><span class="grow">${esc(catIcon(k))} ${esc(k)}</span><b>${money(v)}</b><button class="btn sm sec" style="margin-left:8px" data-act="fnNewBudget" data-cat="${esc(k)}">＋</button></div>`).join('')}</div>`;
+  return h;
+}
+
+function fPlans(F) {
+  const t = today(), me = monthEnd(t), open = S.fplans.filter(p => p.status === 'open');
+  const saves = open.filter(p => p.kind === 'save'), sched = open.filter(p => p.kind !== 'save').sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+  const thisM = sched.filter(p => p.date && p.date <= me), pv = k => thisM.filter(p => p.kind === k).reduce((s, p) => s + toBase(num(p.amount), p.currency), 0);
+  let h = `<div class="card"><h3>📅 Bu oy rejada</h3><div class="kpis">
+    <div class="kpi"><b class="neg" style="font-size:18px">${sh('−', pv('expense'))}</b><span>Rejali xarajat</span></div>
+    <div class="kpi"><b class="pos" style="font-size:18px">${sh('+', pv('income'))}</b><span>Kutilayotgan daromad</span></div>
+    <div class="kpi"><b style="font-size:18px">${sh('−', pv('lend') + pv('repay'))}</b><span>Qarz berish / qaytarish</span></div>
+    <div class="kpi"><b style="font-size:18px">${sh('+', pv('borrow') + pv('collect'))}</b><span>Qarz olish / undirish</span></div></div>
+    <div style="margin-top:10px"><button class="btn sm" data-act="fnNewPlan">＋ Yangi reja</button></div></div>`;
+  h += `<div class="card"><h3>💰 Pul yig'ish</h3>${saves.length ? saves.map(p => planRow(p, F)).join('') : '<div class="empty">Maqsad qo‘shing: “Mashina uchun 60 mln — 2027-dekabrgacha”.</div>'}</div>`;
+  h += `<div class="card"><h3>🗓 Rejalashtirilgan to'lovlar</h3>${sched.length ? sched.map(p => planRow(p, F)).join('') : '<div class="empty">Ijara, kommunal, oylik, qarz qaytarish — oldindan rejalang.</div>'}</div>`;
+  const done = S.fplans.filter(p => p.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 15);
+  if (done.length) h += `<div class="card"><details><summary>✅ Bajarilganlar (${done.length})</summary>${done.map(p => planRow(p, F)).join('')}</details></div>`;
+  return h;
+}
+
+function fDebts(F) {
+  const L = debtList(F), open = L.filter(d => Math.abs(d.bal) >= 0.01).sort((a, b) => Math.abs(toBase(b.bal, b.cur)) - Math.abs(toBase(a.bal, a.cur))), closed = L.filter(d => Math.abs(d.bal) < 0.01);
+  const toMe = open.filter(d => d.bal > 0).reduce((s, d) => s + toBase(d.bal, d.cur), 0), iOwe = open.filter(d => d.bal < 0).reduce((s, d) => s + toBase(-d.bal, d.cur), 0);
+  const due = {};
+  S.ftx.forEach(t => { if ((t.type === 'lend' || t.type === 'borrow') && t.due_date) { const k = t.person + '|' + t.currency; if (t.due_date > (due[k] || '')) due[k] = t.due_date; } });
+  const ini = p => esc(p.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '👤');
+  const row = d => `<div class="item" data-act="fnPerson" data-p="${esc(d.person)}"><div class="av" style="width:38px;height:38px;font-size:14px">${ini(d.person)}</div>
+    <div class="grow"><div class="t">${esc(d.person)}</div><div class="muted">${d.bal > 0 ? 'U sizga qarz' : d.bal < 0 ? 'Siz unga qarzsiz' : 'Yopilgan'}${due[d.k] && Math.abs(d.bal) >= 0.01 ? ` · <span class="${due[d.k] < today() ? 'neg' : ''}">muddat ${human(due[d.k])}</span>` : ''}</div></div>
+    <div class="amt"><b class="${d.bal > 0 ? 'pos' : d.bal < 0 ? 'neg' : ''}">${money(d.bal, d.cur, '+')}</b></div></div>`;
+  let h = `<div class="card"><div class="kpis"><div class="kpi"><b class="pos" style="font-size:18px">${sh('+', toMe)}</b><span>Menga qarzdorlar</span></div><div class="kpi"><b class="neg" style="font-size:18px">${sh('−', iOwe)}</b><span>Mening qarzlarim</span></div></div>
+    <div class="muted" style="margin-top:8px;font-size:12px"><b class="pos">+</b> — u sizga qarz · <b class="neg">−</b> — siz unga qarzsiz</div>
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-act="fnNew" data-type="lend">📤 Qarz berdim</button><button class="btn sm" style="flex:1" data-act="fnNew" data-type="borrow">📥 Qarz oldim</button></div></div>`;
+  h += `<div class="card">${open.length ? open.map(row).join('') : '<div class="empty">Ochiq qarz yo‘q 👌</div>'}</div>`;
+  if (closed.length) h += `<div class="card"><details><summary>Yopilgan hisob-kitoblar (${closed.length})</summary>${closed.map(row).join('')}</details></div>`;
+  return h;
+}
+
+function fStats(F) {
+  const r = perRange(fstatPer), list = S.ftx.filter(x => inR(x, r));
+  const inc = sumBy(list, 'income'), exp = sumBy(list, 'expense'), net = inc - exp;
+  const days = Math.max(1, diffDays(r[0], r[1]) + 1);
+  let h = `<div class="seg">${[['month', 'Bu oy'], ['prev', "O'tgan oy"], ['3m', '3 oy'], ['year', '12 oy']].map(([k, l]) => `<button class="${fstatPer === k ? 'on' : ''}" data-act="fnStatPer" data-v="${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="card"><div class="kpis">
+    <div class="kpi"><b class="pos" style="font-size:18px">${sh('+', inc)}</b><span>Daromad</span></div>
+    <div class="kpi"><b class="neg" style="font-size:18px">${sh('−', exp)}</b><span>Xarajat</span></div>
+    <div class="kpi"><b style="font-size:18px;color:${net >= 0 ? 'var(--ok)' : 'var(--bad)'}">${net >= 0 ? '+' : ''}${short(net)}</b><span>Sof natija</span></div>
+    <div class="kpi"><b style="font-size:18px">${inc ? Math.round(net / inc * 100) + '%' : '—'}</b><span>Jamg'arish ulushi</span></div>
+    <div class="kpi"><b style="font-size:18px">${short(exp / days)}</b><span>Kuniga o'rtacha xarajat</span></div>
+    <div class="kpi"><b style="font-size:18px">${list.filter(x => x.type === 'expense').length}</b><span>Xarajatlar soni</span></div></div>`;
+  if (fstatPer === 'month' || fstatPer === 'prev') {
+    const data = []; for (let d = r[0]; d <= monthEnd(r[0]); d = addDays(d, 1)) { const n = parseD(d).getDate(); data.push({ l: n === 1 || n % 5 === 0 ? String(n) : '', v: d > today() ? 0 : sumBy(list.filter(x => x.date === d), 'expense') }); }
+    h += `<div class="muted" style="margin-top:12px">Kunlik xarajat</div>${fbars(data, 'var(--bad)')}`;
+    h += `<div class="muted" style="margin-top:12px">6 oylik dinamika</div>${bars2(monthSeries(6))}`;
+  } else h += `<div class="muted" style="margin-top:12px">Oylar kesimida</div>${bars2(monthSeries(fstatPer === '3m' ? 3 : 12))}`;
+  h += '</div>';
+  const ce = catBars(list, 'expense'), ci = catBars(list, 'income');
+  if (ce) h += `<div class="card"><h3>➖ Xarajat kategoriyalari</h3>${ce}</div>`;
+  if (ci) h += `<div class="card"><h3>➕ Daromad manbalari</h3>${ci}</div>`;
+  const f = finForecast(F);
+  h += `<div class="card"><h3>🔮 Prognoz</h3>
+    <div class="kpis"><div class="kpi"><b style="font-size:17px">${short(f.projExp)}</b><span>Oy oxirigacha xarajat (taxm.)</span></div>
+    <div class="kpi"><b style="font-size:17px">${short(f.projInc)}</b><span>Oy daromadi (taxm.)</span></div>
+    <div class="kpi"><b style="font-size:17px;color:${f.endBal >= 0 ? 'var(--text)' : 'var(--bad)'}">${hideBal ? '•••' : short(f.endBal)}</b><span>Oy oxiridagi balans</span></div>
+    <div class="kpi"><b style="font-size:17px">${f.cushion ? f.cushion.toFixed(1) + ' oy' : '—'}</b><span>Zaxira (balans ÷ oylik xarajat)</span></div></div>
+    <div class="muted" style="margin-top:10px">Kuniga ~${money(f.daily)} sarflanmoqda, oy tugashiga ${f.rem} kun.${f.pExp ? ` Rejali to‘lovlar: ${money(f.pExp)}.` : ''}${f.pInc ? ` Kutilayotgan daromad: ${money(f.pInc)}.` : ''}</div>
+    <div class="muted" style="margin-top:6px">Shu tempda (${f.months ? f.months + ' oylik o‘rtacha' : 'shu oy bo‘yicha'} sof ${f.avgNet >= 0 ? '+' : ''}${short(f.avgNet)}/oy): 3 oydan keyin <b>${hideBal ? '•••' : short(f.in3)}</b>, 6 oydan keyin <b>${hideBal ? '•••' : short(f.in6)}</b>.</div>
+    ${activeBudgets().map(b => [b, budgetStat(b)]).filter(([, s]) => s.proj > s.lim).map(([b, s]) => `<div style="margin-top:6px;color:#b7791f">⚠️ ${esc(b.category || 'Umumiy budjet')}: prognoz ${short(s.proj)} / ${short(s.lim)}</div>`).join('')}</div>`;
+  const top = list.filter(x => x.type === 'expense').sort((a, b) => txB(b) - txB(a)).slice(0, 5);
+  if (top.length) h += `<div class="card"><h3>💸 Eng katta xarajatlar</h3>${top.map(txRow).join('')}</div>`;
+  const wl = activeWallets().map(w => [w, toBase(F.wb[w.id] || 0, w.currency)]).filter(x => x[1] > 0), wt = wl.reduce((s, x) => s + x[1], 0);
+  if (wl.length > 1 && !hideBal) h += `<div class="card"><h3>👛 Pul qayerda</h3>${wl.sort((a, b) => b[1] - a[1]).map(([w, v]) => `<div class="row" style="margin:6px 0"><span style="width:120px" class="muted">${esc(w.icon + ' ' + w.name)}</span><div class="bar grow"><i style="width:${v / wt * 100}%"></i></div><b style="width:44px;text-align:right">${Math.round(v / wt * 100)}%</b></div>`).join('')}</div>`;
+  return h;
+}
+
+/** AI maslahat uchun moliyaviy holat xulosasi (matn). */
+function finSummary(F) {
+  const L = [], t = today(), ms = monthStart(t);
+  L.push('Asosiy valyuta: ' + baseCur() + '. Bugun: ' + t + ' (oyning ' + parseD(t).getDate() + '-kuni).');
+  L.push('Jami balans: ' + money(totalBalance(F)));
+  activeWallets().forEach(w => L.push('  ' + w.name + ': ' + money(F.wb[w.id] || 0, w.currency)));
+  for (let i = 0; i < 4; i++) {
+    const a = addMonths(ms, -i), b = i ? monthEnd(a) : t, l = S.ftx.filter(x => x.date >= a && x.date <= b);
+    if (!l.length) continue;
+    const m = {}; l.filter(x => x.type === 'expense').forEach(x => { m[x.category || 'Boshqa'] = (m[x.category || 'Boshqa'] || 0) + txB(x); });
+    L.push((i ? MONTHS[parseD(a).getMonth()] + ' oyi' : 'Shu oy (hozircha)') + ': daromad ' + money(sumBy(l, 'income')) + ', xarajat ' + money(sumBy(l, 'expense')) +
+      '. Kategoriyalar: ' + Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => k + ' ' + short(v)).join(', '));
+  }
+  activeBudgets().forEach(b => { const s = budgetStat(b); L.push('Budjet ' + (b.category || 'umumiy') + ' (' + (b.period === 'week' ? 'hafta' : 'oy') + '): ' + short(s.spent) + ' / ' + short(s.lim) + ' (' + s.pct + '%), prognoz ' + short(s.proj)); });
+  debtList(F).filter(d => Math.abs(d.bal) >= 0.01).forEach(d => L.push('Qarz: ' + d.person + ' ' + money(d.bal, d.cur, '+') + (d.bal > 0 ? ' (u menga qarz)' : ' (men unga qarzman)')));
+  S.fplans.filter(p => p.status === 'open').forEach(p => {
+    if (p.kind === 'save') L.push('Jamg‘arma maqsadi: ' + p.title + ' ' + short(planGot(p, F)) + ' / ' + money(num(p.amount), p.currency) + (p.date ? ', muddat ' + p.date : ''));
+    else if (p.date && p.date <= addDays(t, 45)) L.push('Reja (' + PK[p.kind][1] + '): ' + p.title + ' ' + money(num(p.amount), p.currency) + ' — ' + p.date + (p.repeat ? ', takroriy' : ''));
+  });
+  const f = finForecast(F);
+  L.push('Prognoz: kunlik o‘rtacha xarajat ' + money(f.daily) + ', oy oxiri xarajati ~' + money(f.projExp) + ', oy oxiri balansi ~' + money(f.endBal) + ', oylik o‘rtacha sof natija ' + money(f.avgNet) + ', zaxira ' + f.cushion.toFixed(1) + ' oylik xarajatga yetadi.');
+  return L.join('\n');
+}
+
+/* ---- formalar ---- */
+function amtChips(wl, sel, allowNone) {
+  return (allowNone ? `<button type="button" data-v="" class="${!sel ? 'on' : ''}">— Hamyonsiz</button>` : '') + wl.map(w => `<button type="button" data-v="${w.id}" class="${sel === w.id ? 'on' : ''}">${esc(w.icon + ' ' + w.name)} <span style="opacity:.6">${esc(w.currency)}</span></button>`).join('');
+}
+function confirmBtn(btn, fn) {
+  btn.onclick = () => {
+    if (btn.dataset.sure) return fn();
+    btn.dataset.sure = '1'; btn.textContent = 'Rostdan ham? Yana bir bosing'; haptic('err');
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = 'O‘chirish'; } }, 3500);
+  };
+}
+
+/** Tranzaksiya formasi. pre: { type, wallet_id, to_wallet_id, person, amount, category, note, currency, plan_id } */
+function txForm(tx, pre) {
+  pre = pre || {}; const x = tx || {};
+  let type = x.type || pre.type || 'expense';
+  if (type === 'debt') type = 'lend';
+  let mode = DEBT_T.includes(type) ? 'debt' : type;
+  const wl = activeWallets();
+  if (!wl.length && !DEBT_T.includes(type)) { toast('Avval hamyon yarating'); return walletForm(null); }
+  const lastW = localStorage.getItem('fin_last_wallet');
+  let wal = tx ? (x.wallet_id || '') : (pre.wallet_id !== undefined ? pre.wallet_id : (wl.some(w => w.id === lastW) ? lastW : (wl[0] || {}).id || ''));
+  let wal2 = x.to_wallet_id || pre.to_wallet_id || '';
+  if (type === 'transfer' && wal2 && wal === wal2) wal = (wl.find(w => w.id !== wal2) || {}).id || '';
+  let cat = x.category || pre.category || '', catTouched = !!(tx || pre.category), amtFromNote = false, amt2Touched = !!tx;
+  const isAdj = type === 'adjust';
+  openSheet(`<h2>${tx ? 'Tahrirlash' : pre.plan_id ? 'Rejani bajarish' : 'Yangi yozuv'}<button class="icon-btn" data-close>✕</button></h2>
+    ${isAdj ? '<div class="muted">⚖️ Balans tuzatish: musbat — qo‘shiladi, manfiy — ayiriladi</div>' : `<div class="seg" id="mMode">${[['expense', '➖ Xarajat'], ['income', '➕ Daromad'], ['transfer', "🔁 O'tkazma"], ['debt', '🤝 Qarz']].map(([k, l]) => `<button type="button" data-v="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}
+    <div id="mDebtBox" class="chips" style="margin:6px 0">${DEBT_T.map(k => `<button type="button" data-v="${k}" class="${type === k ? 'on' : ''}">${TT[k][0]} ${TT[k][1]}</button>`).join('')}</div>
+    <div class="amtbox"><input id="mAmt" inputmode="decimal" placeholder="0" autocomplete="off" value="${x.amount !== undefined && x.amount !== '' ? fmtIn(num(x.amount)) : pre.amount ? fmtIn(num(pre.amount)) : ''}"><span id="mCur"></span></div>
+    <input id="mNote" style="margin-top:8px" autocomplete="off" placeholder="Izoh: taksi uyga, Korzinka, oylik…" value="${esc(x.note || pre.note || '')}">
+    <div class="muted" id="mHint" style="min-height:18px;margin-top:4px;font-size:12px"></div>
+    <div id="mCatBox"><label class="f" style="margin-top:2px">Kategoriya</label><div class="chips" id="mCat"></div>
+      <div class="row" id="mCatNew" style="display:none;margin-top:6px;gap:6px"><input placeholder="Yangi kategoriya nomi" class="grow"><button type="button" class="btn sm">Qo'shish</button></div></div>
+    <div id="mPersonBox"><label class="f">Kim bilan</label><input id="mPerson" list="mPeople" autocomplete="off" placeholder="Ism" value="${esc(x.person || pre.person || '')}"><datalist id="mPeople">${persons().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+      <div class="chips" style="margin-top:6px" id="mPpl">${persons().slice(0, 8).map(p => `<button type="button" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>
+    <label class="f" id="mWalLbl">Hamyon</label><div class="chips" id="mWal"></div>
+    <div id="mCurBox"><label class="f">Valyuta</label><select id="mCurSel">${Object.keys(CUR).map(c => `<option ${c === (x.currency || pre.currency || baseCur()) ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+    <div id="mToBox"><label class="f">Qaysi hamyonga</label><div class="chips" id="mWal2"></div>
+      <div id="mAmt2Box"><label class="f" id="mAmt2Lbl">Qabul qilinadigan summa</label><input id="mAmt2" inputmode="decimal" autocomplete="off" value="${x.to_amount ? fmtIn(num(x.to_amount)) : ''}"><div class="muted" id="mRate" style="font-size:12px"></div></div></div>
+    <div class="two"><div><label class="f">Sana</label><input type="date" id="mDate" value="${esc(x.date || pre.date || today())}"></div>
+      <div id="mDueBox"><label class="f">Qaytarish muddati</label><input type="date" id="mDue" value="${esc(x.due_date || pre.due_date || '')}"></div></div>
+    <div style="margin-top:16px"><button class="btn" id="mSave">Saqlash</button></div>
+    ${tx ? '<div style="margin-top:8px"><button class="btn danger" id="mDel">O‘chirish</button></div>' : ''}`, ov => {
+    const q = s => ov.querySelector(s), show = (s, on) => { q(s).style.display = on ? '' : 'none'; };
+    const hint = s => { q('#mHint').innerHTML = s || ''; };
+    const kind = () => mode === 'income' ? 'income' : 'expense';
+    const renderCats = () => {
+      const cs = fcatsOf(kind());
+      if (cat && !cs.some(c => c.name === cat)) cs.push({ name: cat, icon: catIcon(cat) });
+      q('#mCat').innerHTML = cs.map(c => `<button type="button" data-v="${esc(c.name)}" class="${cat === c.name ? 'on' : ''}">${esc(c.icon || '📦')} ${esc(c.name)}</button>`).join('') + '<button type="button" data-add="1">＋ Yangi</button>';
+    };
+    const rateCalc = () => {
+      const w1 = walletBy(wal), w2 = walletBy(wal2);
+      if (!w1 || !w2 || w1.currency === w2.currency) return;
+      const a = parseAmt(q('#mAmt').value), r1 = rateUZS(w1.currency), r2 = rateUZS(w2.currency);
+      q('#mRate').textContent = !(r1 && r2) ? 'Kurs noma’lum — summani qo‘lda yozing' : r1 >= r2 ? `Kurs: 1 ${w1.currency} = ${fmtN(r1 / r2, r1 / r2 >= 100 ? 0 : 2)} ${w2.currency}` : `Kurs: 1 ${w2.currency} = ${fmtN(r2 / r1, r2 / r1 >= 100 ? 0 : 2)} ${w1.currency}`;
+      if (!amt2Touched && a && r1 && r2) q('#mAmt2').value = fmtIn(Math.round(a * r1 / r2 * 100) / 100);
+    };
+    const sync = () => {
+      const isDebt = mode === 'debt';
+      if (q('#mMode')) q('#mMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+      q('#mDebtBox').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === type));
+      show('#mDebtBox', isDebt); show('#mPersonBox', isDebt); show('#mCatBox', mode === 'expense' || mode === 'income');
+      show('#mDueBox', type === 'lend' || type === 'borrow'); show('#mToBox', mode === 'transfer');
+      if (isDebt && pre.wallet_id === undefined && !tx && wal && !walletBy(wal)) wal = '';
+      q('#mWalLbl').textContent = mode === 'transfer' ? 'Qaysi hamyondan' : isDebt ? 'Hamyon (pul qayerdan/qayerga)' : 'Hamyon';
+      q('#mWal').innerHTML = amtChips(wl.concat(tx && wal && !wl.some(w => w.id === wal) && walletBy(wal) ? [walletBy(wal)] : []), wal, isDebt);
+      show('#mCurBox', isDebt && !wal);
+      if (mode === 'transfer') {
+        if (wal2 === wal) wal2 = '';
+        q('#mWal2').innerHTML = amtChips(wl.filter(w => w.id !== wal), wal2, false);
+        const w1 = walletBy(wal), w2 = walletBy(wal2);
+        show('#mAmt2Box', !!(w1 && w2 && w1.currency !== w2.currency));
+        if (w2) q('#mAmt2Lbl').textContent = `Qabul qilinadigan summa (${w2.currency})`;
+        rateCalc();
+      }
+      const w = walletBy(wal);
+      q('#mCur').textContent = CUR[w ? w.currency : q('#mCurSel').value] || (w ? w.currency : '');
+      if (mode === 'expense' || mode === 'income') renderCats();
+      q('#mNote').placeholder = isDebt ? 'Izoh: nima uchun, shartlar…' : mode === 'transfer' ? 'Izoh (ixtiyoriy)' : mode === 'income' ? 'Izoh: oylik, bonus, savdo…' : 'Izoh: taksi uyga, Korzinka, kafe…';
+    };
+    sync();
+    q('[data-close]').onclick = closeSheet;
+    if (q('#mMode')) q('#mMode').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const prevKind = kind();
+      mode = b.dataset.v; type = mode === 'debt' ? (DEBT_T.includes(type) ? type : 'lend') : mode;
+      if (kind() !== prevKind && !tx) { cat = ''; catTouched = false; }
+      haptic(); sync(); onNote();
+    };
+    q('#mDebtBox').onclick = e => { const b = e.target.closest('button'); if (!b) return; type = b.dataset.v; haptic(); sync(); };
+    q('#mWal').onclick = e => { const b = e.target.closest('button'); if (!b) return; wal = b.dataset.v; amt2Touched = false; sync(); };
+    q('#mWal2').onclick = e => { const b = e.target.closest('button'); if (!b) return; wal2 = b.dataset.v; amt2Touched = false; sync(); };
+    q('#mCurSel').onchange = sync;
+    q('#mPpl').onclick = e => { const b = e.target.closest('button'); if (!b) return; q('#mPerson').value = b.dataset.v; haptic(); };
+    q('#mCat').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.add) { show('#mCatNew', true); q('#mCatNew input').focus(); return; }
+      cat = cat === b.dataset.v ? '' : b.dataset.v; catTouched = true; hint(''); haptic(); renderCats();
+    };
+    const addCat = () => {
+      const name = q('#mCatNew input').value.trim().replace(/,/g, ' '); if (!name) return;
+      if (!S.fcats.some(c => c.name === name && num(c.archived) !== 1)) {
+        const c = { id: uid(), name, icon: '📦', kind: kind(), keywords: '', archived: 0, sort: S.fcats.length, created_at: nowStr() };
+        S.fcats.push(c); send('fin.cat.save', c);
+      }
+      cat = name; catTouched = true; q('#mCatNew input').value = ''; show('#mCatNew', false); renderCats(); haptic('ok');
+    };
+    q('#mCatNew button').onclick = addCat;
+    q('#mCatNew input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } };
+    q('#mAmt').oninput = () => { amtFromNote = false; if (mode === 'transfer') rateCalc(); };
+    q('#mAmt').onblur = () => { const v = parseAmt(q('#mAmt').value); if (v || isAdj) q('#mAmt').value = v ? fmtIn(v) : ''; };
+    q('#mAmt2').oninput = () => { amt2Touched = true; };
+    q('#mAmt2').onblur = () => { const v = parseAmt(q('#mAmt2').value); if (v) q('#mAmt2').value = fmtIn(v); };
+    // ---- AI / avto-kategoriya ----
+    let aiTimer = null, aiSeq = 0;
+    const aiCache = txForm.aiCache || (txForm.aiCache = {});
+    async function aiGuess(note) {
+      if (catTouched || q('#mNote').value.trim() !== note || !(mode === 'expense' || mode === 'income')) return;
+      const key = mode + '|' + note.toLowerCase(), seq = ++aiSeq;
+      let r = aiCache[key];
+      if (!r) {
+        hint('✨ AI kategoriya tanlamoqda…');
+        try { r = await api('ai', { kind: 'fin_cat', note, type: kind(), cats: fcatsOf(kind()).map(c => c.name) }); aiCache[key] = r; }
+        catch (e) { hint(''); return; }
+      }
+      if (seq !== aiSeq || !ov.isConnected || catTouched || !r) return;
+      if (r.category) { cat = r.category; renderCats(); hint(`✨ AI tanladi: <b>${esc(r.category)}</b>`); } else hint('');
+      if (r.amount && (!q('#mAmt').value.trim() || amtFromNote)) { q('#mAmt').value = fmtIn(r.amount); amtFromNote = true; }
+    }
+    function onNote() {
+      const note = q('#mNote').value.trim();
+      clearTimeout(aiTimer);
+      if (!(mode === 'expense' || mode === 'income')) return;
+      if (!q('#mAmt').value.trim() || amtFromNote) { const a = noteAmount(note); if (a) { q('#mAmt').value = fmtIn(a); amtFromNote = true; } }
+      if (catTouched || note.length < 2) return;
+      const g = guessCat(note, kind());
+      if (g) { cat = g.cat; renderCats(); hint(`🔎 Avtomatik: <b>${esc(g.cat)}</b>${g.src === 'hist' ? ' (avvalgi yozuvlaringizdan)' : ''}`); return; }
+      if (cat) { cat = ''; renderCats(); }
+      hint('');
+      if (S.ai && !DEMO && note.length >= 3) aiTimer = setTimeout(() => aiGuess(note), 1200);
+    }
+    q('#mNote').oninput = onNote;
+    q('#mNote').onblur = () => { const note = q('#mNote').value.trim(); if (!catTouched && !cat && S.ai && !DEMO && note.length >= 3) { clearTimeout(aiTimer); aiGuess(note); } };
+    if (!tx) setTimeout(() => q(pre.amount ? '#mNote' : '#mAmt').focus(), 60);
+    q('#mSave').onclick = () => {
+      const amount = parseAmt(q('#mAmt').value);
+      if (isAdj ? !amount : !(amount > 0)) return toast('Summani kiriting');
+      const note = q('#mNote').value.trim();
+      if ((mode === 'expense' || mode === 'income') && !cat) { const g = guessCat(note, kind()); cat = g ? g.cat : ((fcatsOf(kind()).find(c => /^boshqa/i.test(c.name)) || {}).name || ''); }
+      const o = { id: (tx && tx.id) || uid(), type, date: q('#mDate').value || today(), amount, wallet_id: wal, note, category: mode === 'expense' || mode === 'income' ? cat : '', person: '', due_date: '', to_wallet_id: '', to_amount: '' };
+      if (type === 'transfer') {
+        if (!wal) return toast('Qaysi hamyondan?'); if (!wal2) return toast('Qaysi hamyonga?');
+        const w1 = walletBy(wal), w2 = walletBy(wal2);
+        o.to_wallet_id = wal2; o.to_amount = w1.currency === w2.currency ? amount : parseAmt(q('#mAmt2').value);
+        if (!(o.to_amount > 0)) return toast('Qabul qilinadigan summani kiriting');
+      }
+      if (DEBT_T.includes(type)) {
+        o.person = q('#mPerson').value.trim().replace(/\|/g, '/'); if (!o.person) return toast('Kim bilan? Ismni yozing');
+        o.due_date = type === 'lend' || type === 'borrow' ? q('#mDue').value : '';
+      } else if (!wal) return toast('Hamyonni tanlang');
+      o.currency = wal ? (walletBy(wal).currency || 'UZS') : q('#mCurSel').value;
+      if (wal) localStorage.setItem('fin_last_wallet', wal);
+      const payload = Object.assign({}, o);
+      if (pre.plan_id && !tx) { o.plan_id = payload.plan_id = pre.plan_id; payload.plan_done = 1; planDoneLocal(pre.plan_id); }
+      const ex = S.ftx.find(t => t.id === o.id);
+      if (ex) Object.assign(ex, o); else S.ftx.push(Object.assign({ created_at: nowStr() }, o));
+      closeSheet(); render(); haptic('ok'); budgetAlert(o);
+      send('fin.tx.save', payload);
+    };
+    const del = q('#mDel');
+    if (del) confirmBtn(del, () => { S.ftx = S.ftx.filter(t => t.id !== tx.id); closeSheet(); render(); send('fin.tx.delete', { id: tx.id }); });
+  });
+}
+
+function budgetAlert(o) {
+  if (o.type !== 'expense') return;
+  const hit = activeBudgets().filter(b => !b.category || b.category === o.category).map(b => [b, budgetStat(b)]).sort((a, b) => b[1].pct - a[1].pct)[0];
+  if (!hit) return;
+  const [b, s] = hit, name = b.category || 'Umumiy budjet';
+  if (s.pct >= 100) { toast(`🚨 ${name}: budjet oshdi (${s.pct}%)`, 3500); haptic('err'); }
+  else if (s.pct >= 80) toast(`⚠️ ${name}: budjetning ${s.pct}% sarflandi`, 3000);
+}
+function planDoneLocal(id) {
+  const p = S.fplans.find(z => z.id === id); if (!p) return;
+  if (p.repeat === 'month' || p.repeat === 'week') p.date = nextPlanDate(p.date || today(), p.repeat);
+  else { p.status = 'done'; p.done_at = nowStr(); }
+}
+
+function walletForm(w) {
+  const F = finCalc(), cur = w ? F.wb[w.id] || 0 : 0;
+  const used = !!w && (S.ftx.some(t => t.wallet_id === w.id || t.to_wallet_id === w.id) || ((S.finBase || {}).wallets || {})[w.id] !== undefined);
+  openSheet(`<h2>${w ? 'Hamyon' : 'Yangi hamyon'}<button class="icon-btn" data-close>✕</button></h2>
+    <div class="row"><input id="wIcon" value="${esc((w && w.icon) || '👛')}" style="width:60px;text-align:center;font-size:20px"><input id="wName" class="grow" placeholder="Masalan: Humo karta, Naqd $, Jamg‘arma" value="${esc(w ? w.name : '')}"></div>
+    <div class="chips" id="wIcons" style="margin-top:6px">${['💵', '💳', '🏦', '💰', '👛', '📱', '🐷', '💶', '🪙', '💼'].map(i => `<button type="button" data-v="${i}">${i}</button>`).join('')}</div>
+    <label class="f">Valyuta</label><select id="wCur" ${used ? 'disabled' : ''}>${Object.keys(CUR).map(c => `<option value="${c}" ${c === ((w && w.currency) || baseCur()) ? 'selected' : ''}>${c} (${CUR[c]})</option>`).join('')}</select>
+    ${used ? '<div class="muted" style="font-size:12px">Tranzaksiyasi bor hamyonning valyutasi o‘zgarmaydi.</div>' : ''}
+    ${w ? `<label class="f">Hozirgi balans — farq bo‘lsa haqiqiy summani yozing, “Balans tuzatish” yoziladi</label><input id="wBal" inputmode="decimal" value="${fmtIn(cur)}">`
+      : '<label class="f">Hozir qancha pul bor (boshlang‘ich balans)</label><input id="wInit" inputmode="decimal" placeholder="0">'}
+    <div style="margin-top:16px"><button class="btn" id="wSave">Saqlash</button></div>
+    ${w ? `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sec" id="wTx">📜 Tranzaksiyalari</button><button class="btn sec" id="wTr">🔁 O'tkazma</button></div>
+      <div style="margin-top:8px"><button class="btn danger" id="wDel">O‘chirish</button></div>` : ''}`, ov => {
+    const q = s => ov.querySelector(s);
+    q('[data-close]').onclick = closeSheet;
+    q('#wIcons').onclick = e => { const b = e.target.closest('button'); if (b) q('#wIcon').value = b.dataset.v; };
+    if (!w) setTimeout(() => q('#wName').focus(), 60);
+    q('#wSave').onclick = () => {
+      const name = q('#wName').value.trim(); if (!name) return toast('Nomini yozing');
+      if (!w) {
+        const o = { id: uid(), name, icon: q('#wIcon').value.trim() || '👛', currency: q('#wCur').value, initial: parseAmt(q('#wInit').value), archived: 0, sort: S.wallets.length, created_at: nowStr() };
+        S.wallets.push(o); closeSheet(); render(); haptic('ok'); send('fin.wallet.save', o); return;
+      }
+      const o = { id: w.id, name, icon: q('#wIcon').value.trim() || '👛' };
+      if (!used) o.currency = q('#wCur').value;
+      Object.assign(w, o); send('fin.wallet.save', o);
+      const nb = parseAmt(q('#wBal').value), diff = Math.round((nb - cur) * 100) / 100;
+      if (q('#wBal').value.trim() !== fmtIn(cur) && Math.abs(diff) >= 0.01) {
+        const t = { id: uid(), type: 'adjust', date: today(), amount: diff, wallet_id: w.id, currency: w.currency, note: 'Balans tuzatish', category: '', person: '', due_date: '', to_wallet_id: '', to_amount: '', created_at: nowStr() };
+        S.ftx.push(t); send('fin.tx.save', t); toast(`⚖️ Balans tuzatildi: ${money(diff, w.currency, '+')}`);
+      }
+      closeSheet(); render(); haptic('ok');
+    };
+    if (w) {
+      q('#wTx').onclick = () => { fx = { q: '', per: 'all', type: '', wal: w.id, cat: '' }; finSeg = 'tx'; tab = 'finance'; closeSheet(); render(); window.scrollTo(0, 0); };
+      q('#wTr').onclick = () => txForm(null, { type: 'transfer', wallet_id: w.id });
+      confirmBtn(q('#wDel'), () => {
+        if (used) { w.archived = 1; toast('Hamyon arxivlandi (tarix saqlanadi)'); } else S.wallets = S.wallets.filter(z => z.id !== w.id);
+        closeSheet(); render(); send('fin.wallet.delete', { id: w.id });
+      });
+    }
+  });
+}
+
+function walletManager() {
+  const F = finCalc();
+  openSheet(`<h2>👛 Hamyonlar<button class="icon-btn" data-close>✕</button></h2><div id="wmList">${S.wallets.slice().sort(bySort).map(w => `<div class="item"><div class="fi">${esc(w.icon || '👛')}</div><div class="grow" data-w="${w.id}"><div class="t">${esc(w.name)} ${num(w.archived) === 1 ? '<span class="tag">arxiv</span>' : ''}</div><div class="muted">${money(F.wb[w.id] || 0, w.currency)}</div></div>${num(w.archived) === 1 ? `<button class="btn sm sec" data-restore="${w.id}">Tiklash</button>` : ''}</div>`).join('')}</div>
+    <button class="btn sec" id="wmAdd" style="margin-top:10px">＋ Yangi hamyon</button>`, ov => {
+    ov.querySelector('[data-close]').onclick = closeSheet;
+    ov.querySelector('#wmAdd').onclick = () => walletForm(null);
+    ov.querySelector('#wmList').onclick = e => {
+      const r = e.target.closest('[data-restore]');
+      if (r) { const w = walletBy(r.dataset.restore); w.archived = 0; send('fin.wallet.save', { id: w.id, archived: 0 }); haptic('ok'); render(); walletManager(); return; }
+      const g = e.target.closest('[data-w]'); if (g) walletForm(walletBy(g.dataset.w));
+    };
+  });
+}
+
+function catManager(kind) {
+  kind = kind || 'expense';
+  const list = S.fcats.filter(c => (c.kind || 'expense') === kind).sort(bySort);
+  openSheet(`<h2>🏷 Kategoriyalar<button class="icon-btn" data-close>✕</button></h2>
+    <div class="seg" id="cmKind"><button data-v="expense" class="${kind === 'expense' ? 'on' : ''}">➖ Xarajat</button><button data-v="income" class="${kind === 'income' ? 'on' : ''}">➕ Daromad</button></div>
+    <div id="cmList">${list.map(c => `<div class="item" data-c="${c.id}" style="${num(c.archived) === 1 ? 'opacity:.45' : ''}"><div class="fi">${esc(c.icon || '📦')}</div><div class="grow"><div class="t">${esc(c.name)}${num(c.archived) === 1 ? ' <span class="tag">o‘chirilgan</span>' : ''}</div>${c.keywords ? `<div class="muted">🔑 ${esc(c.keywords)}</div>` : ''}</div></div>`).join('')}</div>
+    <button class="btn sec" id="cmAdd" style="margin-top:10px">＋ Yangi kategoriya</button>`, ov => {
+    ov.querySelector('[data-close]').onclick = closeSheet;
+    ov.querySelector('#cmKind').onclick = e => { const b = e.target.closest('button'); if (b) catManager(b.dataset.v); };
+    ov.querySelector('#cmAdd').onclick = () => catForm(null, kind);
+    ov.querySelector('#cmList').onclick = e => { const g = e.target.closest('[data-c]'); if (g) catForm(S.fcats.find(c => c.id === g.dataset.c), kind); };
+  });
+}
+
+function catForm(c, kind) {
+  const x = c || { icon: '📦', kind: kind || 'expense' };
+  openSheet(`<h2>${c ? 'Kategoriya' : 'Yangi kategoriya'}<button class="icon-btn" data-close>✕</button></h2>
+    <div class="row"><input id="kIcon" value="${esc(x.icon || '📦')}" style="width:60px;text-align:center;font-size:20px"><input id="kName" class="grow" placeholder="Nomi" value="${esc(x.name || '')}"></div>
+    <div class="seg" id="kKind" style="margin-top:8px"><button data-v="expense" class="${x.kind !== 'income' ? 'on' : ''}">➖ Xarajat</button><button data-v="income" class="${x.kind === 'income' ? 'on' : ''}">➕ Daromad</button></div>
+    <label class="f">Kalit so‘zlar — izohda shu so‘z bo‘lsa avtomatik tanlanadi (vergul bilan)</label><input id="kKw" placeholder="masalan: korzinka, makro, bozor" value="${esc(x.keywords || '')}">
+    ${c ? '<div class="muted" style="margin-top:6px;font-size:12px">Nomini o‘zgartirsangiz, eski tranzaksiyalar ham yangi nomga o‘tadi.</div>' : ''}
+    <div style="margin-top:16px"><button class="btn" id="kSave">Saqlash</button></div>
+    ${c ? `<div style="margin-top:8px"><button class="btn ${num(c.archived) === 1 ? 'sec' : 'danger'}" id="kDel">${num(c.archived) === 1 ? 'Tiklash' : 'O‘chirish'}</button></div>` : ''}`, ov => {
+    const q = s => ov.querySelector(s);
+    let k = x.kind === 'income' ? 'income' : 'expense';
+    q('[data-close]').onclick = closeSheet;
+    q('#kKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; k = b.dataset.v; q('#kKind').querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); };
+    q('#kSave').onclick = () => {
+      const name = q('#kName').value.trim().replace(/,/g, ' '); if (!name) return toast('Nomini yozing');
+      if (S.fcats.some(z => z.name === name && z.id !== (c && c.id) && num(z.archived) !== 1)) return toast('Bunday kategoriya bor');
+      const o = { id: (c && c.id) || uid(), name, icon: q('#kIcon').value.trim() || '📦', kind: k, keywords: listOf(q('#kKw').value).join(', ') };
+      if (c) {
+        if (c.name !== name) { S.ftx.forEach(t => { if (t.category === c.name) t.category = name; }); S.budgets.forEach(b => { if (b.category === c.name) b.category = name; }); S.fplans.forEach(p => { if (p.category === c.name) p.category = name; }); }
+        Object.assign(c, o);
+      } else S.fcats.push(Object.assign({ archived: 0, sort: S.fcats.length, created_at: nowStr() }, o));
+      send('fin.cat.save', o); haptic('ok'); render(); catManager(k);
+    };
+    const del = q('#kDel');
+    if (del) del.onclick = () => {
+      const arch = num(c.archived) === 1 ? 0 : 1; c.archived = arch;
+      if (arch) send('fin.cat.delete', { id: c.id }); else send('fin.cat.save', { id: c.id, archived: 0 });
+      render(); catManager(k);
+    };
+  });
+}
+
+function budgetForm(b, preCat) {
+  const x = b || { category: preCat || '', period: 'month' };
+  const cats = fcatsOf('expense').map(c => c.name);
+  if (x.category && !cats.includes(x.category)) cats.push(x.category);
+  openSheet(`<h2>${b ? 'Budjet' : 'Yangi budjet'}<button class="icon-btn" data-close>✕</button></h2>
+    <label class="f">Kategoriya</label><select id="bCat"><option value="">🧾 Umumiy (barcha xarajatlar)</option>${cats.map(c => `<option value="${esc(c)}" ${c === x.category ? 'selected' : ''}>${esc(catIcon(c) + ' ' + c)}</option>`).join('')}</select>
+    <label class="f">Davr</label><div class="seg" id="bPer"><button data-v="month" class="${x.period !== 'week' ? 'on' : ''}">Oylik</button><button data-v="week" class="${x.period === 'week' ? 'on' : ''}">Haftalik</button></div>
+    <label class="f">Limit (${esc(baseCur())})</label><input id="bAmt" inputmode="decimal" placeholder="Masalan: 800 000" value="${b ? fmtIn(num(b.amount)) : ''}">
+    <div class="muted" id="bHint" style="margin-top:6px;font-size:12px"></div>
+    <div style="margin-top:16px"><button class="btn" id="bSave">Saqlash</button></div>
+    ${b ? '<div style="margin-top:8px"><button class="btn danger" id="bDel">O‘chirish</button></div>' : ''}`, ov => {
+    const q = s => ov.querySelector(s);
+    let per = x.period === 'week' ? 'week' : 'month';
+    const hintUpd = () => {
+      const c = q('#bCat').value, l3 = [];
+      for (let i = 1; i <= 3; i++) { const a = addMonths(monthStart(today()), -i); l3.push(S.ftx.filter(t => t.type === 'expense' && t.date >= a && t.date <= monthEnd(a) && (!c || t.category === c)).reduce((s, t) => s + txB(t), 0)); }
+      const avg = l3.reduce((s, v) => s + v, 0) / 3;
+      q('#bHint').textContent = avg ? `Oxirgi 3 oyda o‘rtacha: ${money(per === 'week' ? avg / 4.33 : avg)} / ${per === 'week' ? 'hafta' : 'oy'}` : '';
+    };
+    hintUpd();
+    q('#bCat').onchange = hintUpd;
+    q('[data-close]').onclick = closeSheet;
+    q('#bPer').onclick = e => { const bt = e.target.closest('button'); if (!bt) return; per = bt.dataset.v; q('#bPer').querySelectorAll('button').forEach(z => z.classList.toggle('on', z === bt)); hintUpd(); };
+    q('#bSave').onclick = () => {
+      const amount = parseAmt(q('#bAmt').value); if (!(amount > 0)) return toast('Limitni kiriting');
+      const o = { id: (b && b.id) || uid(), category: q('#bCat').value, amount, period: per, active: 1 };
+      if (activeBudgets().some(z => z.id !== o.id && z.category === o.category && z.period === o.period)) return toast('Bu kategoriya uchun budjet allaqachon bor');
+      const ex = S.budgets.find(z => z.id === o.id);
+      if (ex) Object.assign(ex, o); else S.budgets.push(Object.assign({ created_at: nowStr() }, o));
+      closeSheet(); render(); haptic('ok'); send('fin.budget.save', o);
+    };
+    const del = q('#bDel');
+    if (del) confirmBtn(del, () => { S.budgets = S.budgets.filter(z => z.id !== b.id); closeSheet(); render(); send('fin.budget.delete', { id: b.id }); });
+  });
+}
+
+function planForm(p, kind) {
+  const x = p || { kind: kind || 'save', currency: baseCur(), date: '', repeat: '' };
+  let k = x.kind;
+  openSheet(`<h2>${p ? 'Reja' : 'Yangi reja'}<button class="icon-btn" data-close>✕</button></h2>
+    <div class="chips" id="pKind">${Object.keys(PK).map(z => `<button type="button" data-v="${z}" class="${k === z ? 'on' : ''}">${PK[z][0]} ${PK[z][1]}</button>`).join('')}</div>
+    <label class="f">Nomi</label><input id="pTitle" placeholder="" value="${esc(x.title || '')}">
+    <div class="two"><div><label class="f">Summa</label><input id="pAmt" inputmode="decimal" value="${x.amount ? fmtIn(num(x.amount)) : ''}"></div>
+      <div><label class="f">Valyuta</label><select id="pCur">${Object.keys(CUR).map(c => `<option ${c === (x.currency || baseCur()) ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label class="f" id="pDateLbl">Sana</label><input type="date" id="pDate" value="${esc(x.date || '')}"></div>
+      <div id="pRepBox"><label class="f">Takrorlash</label><select id="pRep"><option value="">Yo‘q</option><option value="month" ${x.repeat === 'month' ? 'selected' : ''}>Har oy</option><option value="week" ${x.repeat === 'week' ? 'selected' : ''}>Har hafta</option></select></div></div>
+    <div id="pCatBox"><label class="f">Kategoriya</label><select id="pCat"></select></div>
+    <div id="pPersonBox"><label class="f">Kim bilan</label><input id="pPerson" list="pPeople" value="${esc(x.person || '')}"><datalist id="pPeople">${persons().map(z => `<option value="${esc(z)}">`).join('')}</datalist></div>
+    <label class="f" id="pWalLbl">Hamyon</label><select id="pWal"><option value="">—</option>${activeWallets().map(w => `<option value="${w.id}" ${w.id === x.wallet_id ? 'selected' : ''}>${esc(w.icon + ' ' + w.name)} (${w.currency})</option>`).join('')}</select>
+    <div id="pSavedBox"><label class="f">Hozir yig‘ilgan summa</label><input id="pSaved" inputmode="decimal" value="${x.saved ? fmtIn(num(x.saved)) : ''}" placeholder="0"></div>
+    <label class="f">Izoh</label><input id="pNote" value="${esc(x.note || '')}">
+    <div style="margin-top:16px"><button class="btn" id="pSave">Saqlash</button></div>
+    ${p && p.kind !== 'save' && p.status === 'open' ? '<div style="margin-top:8px"><button class="btn sec" id="pDo">✓ Bajarildi — tranzaksiya yozish</button></div>' : ''}
+    ${p ? '<div style="margin-top:8px"><button class="btn danger" id="pDel">O‘chirish</button></div>' : ''}`, ov => {
+    const q = s => ov.querySelector(s), show = (s, on) => { q(s).style.display = on ? '' : 'none'; };
+    const sync = () => {
+      q('#pKind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+      const isSave = k === 'save';
+      show('#pRepBox', !isSave); show('#pCatBox', k === 'expense' || k === 'income'); show('#pPersonBox', DEBT_T.includes(k));
+      q('#pDateLbl').textContent = isSave ? 'Qaysi sanagacha' : 'Sana';
+      q('#pWalLbl').textContent = isSave ? 'Jamg‘arma hamyoni (ixtiyoriy — tanlansa, uning balansi progress bo‘ladi)' : 'Hamyon (ixtiyoriy)';
+      show('#pSavedBox', isSave && !q('#pWal').value);
+      q('#pTitle').placeholder = { save: 'Mashina, uy, zaxira fondi…', expense: 'Ijara, kommunal, kredit to‘lovi…', income: 'Oylik, avans…', lend: 'Kimga, nima uchun', borrow: 'Kimdan, nima uchun', repay: 'Kimga qarzni qaytarish', collect: 'Kimdan qarzni undirish' }[k];
+      if (k === 'expense' || k === 'income') { const cur = q('#pCat').value || x.category || ''; q('#pCat').innerHTML = '<option value="">—</option>' + fcatsOf(k).map(c => `<option value="${esc(c.name)}" ${c.name === cur ? 'selected' : ''}>${esc(c.icon + ' ' + c.name)}</option>`).join(''); }
+    };
+    sync();
+    q('[data-close]').onclick = closeSheet;
+    q('#pKind').onclick = e => { const b = e.target.closest('button'); if (!b) return; k = b.dataset.v; haptic(); sync(); };
+    q('#pWal').onchange = () => { const w = walletBy(q('#pWal').value); if (w) q('#pCur').value = w.currency; sync(); };
+    if (!p) setTimeout(() => q('#pTitle').focus(), 60);
+    q('#pSave').onclick = () => {
+      const title = q('#pTitle').value.trim(), amount = parseAmt(q('#pAmt').value);
+      if (!title) return toast('Nomini yozing'); if (!(amount > 0)) return toast('Summani kiriting');
+      if (DEBT_T.includes(k) && !q('#pPerson').value.trim()) return toast('Kim bilan? Ismni yozing');
+      const o = { id: (p && p.id) || uid(), kind: k, title, amount, currency: q('#pCur').value, date: q('#pDate').value, repeat: k === 'save' ? '' : q('#pRep').value, wallet_id: q('#pWal').value,
+        category: k === 'expense' || k === 'income' ? q('#pCat').value : '', person: DEBT_T.includes(k) ? q('#pPerson').value.trim().replace(/\|/g, '/') : '', saved: k === 'save' && !q('#pWal').value ? parseAmt(q('#pSaved').value) : 0, note: q('#pNote').value.trim() };
+      if (o.repeat && !o.date) return toast('Takroriy reja uchun sana kerak');
+      const ex = S.fplans.find(z => z.id === o.id);
+      if (ex) Object.assign(ex, o); else S.fplans.push(Object.assign({ status: 'open', created_at: nowStr() }, o));
+      closeSheet(); render(); haptic('ok'); send('fin.plan.save', o);
+      if (k === 'save' && o.date && amount > planGot(o, finCalc())) { const m = Math.max(1, diffDays(today(), o.date) / 30.4); toast(`💡 Oyiga ~${money((amount - planGot(o, finCalc())) / m, o.currency)} yig‘ish kerak`, 3500); }
+    };
+    const doB = q('#pDo'); if (doB) doB.onclick = () => planDo(p);
+    const del = q('#pDel');
+    if (del) confirmBtn(del, () => { S.fplans = S.fplans.filter(z => z.id !== p.id); closeSheet(); render(); send('fin.plan.delete', { id: p.id }); });
+  });
+}
+
+function planDo(p) {
+  txForm(null, { type: p.kind, amount: num(p.amount), category: p.category, note: p.title, person: p.person, wallet_id: p.wallet_id || undefined, currency: p.currency, plan_id: p.id });
+}
+
+function planAdd(p) {
+  if (walletBy(p.wallet_id)) {
+    const from = activeWallets().find(w => w.id !== p.wallet_id);
+    return txForm(null, { type: 'transfer', to_wallet_id: p.wallet_id, wallet_id: from ? from.id : undefined, note: p.title });
+  }
+  openSheet(`<h2>💰 ${esc(p.title)}<button class="icon-btn" data-close>✕</button></h2>
+    <div class="muted">Hozir: ${money(num(p.saved), p.currency)} / ${money(num(p.amount), p.currency)}</div>
+    <label class="f">Qancha qo‘shamiz? (${esc(p.currency || baseCur())})</label><input id="sAmt" inputmode="decimal" placeholder="Masalan: 500 000">
+    <div class="muted" style="margin-top:6px;font-size:12px">Pulni alohida hamyonda saqlasangiz, rejaga o‘sha hamyonni bog‘lang — progress avtomatik hisoblanadi.</div>
+    <div style="margin-top:16px"><button class="btn" id="sSave">Qo‘shish</button></div>`, ov => {
+    ov.querySelector('[data-close]').onclick = closeSheet;
+    setTimeout(() => ov.querySelector('#sAmt').focus(), 60);
+    ov.querySelector('#sSave').onclick = () => {
+      const v = parseAmt(ov.querySelector('#sAmt').value); if (!v) return toast('Summani kiriting');
+      p.saved = Math.round((num(p.saved) + v) * 100) / 100; closeSheet(); render(); haptic('ok');
+      if (p.saved >= num(p.amount)) toast('🎉 Maqsadga erishildi!', 3000);
+      send('fin.plan.save', { id: p.id, saved: p.saved });
+    };
+  });
+}
+
+function personSheet(person) {
+  const F = finCalc(), rows = debtList(F).filter(d => d.person === person), hist = txSorted().filter(t => t.person === person);
+  const main = rows.slice().sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal))[0] || { bal: 0, cur: baseCur() };
+  openSheet(`<h2>🤝 ${esc(person)}<button class="icon-btn" data-close>✕</button></h2>
+    ${rows.map(d => `<div class="kpi" style="margin:6px 0"><b class="${d.bal > 0 ? 'pos' : d.bal < 0 ? 'neg' : ''}">${money(d.bal, d.cur, '+')}</b><span>${d.bal > 0 ? 'U sizga qarz' : d.bal < 0 ? 'Siz unga qarzsiz' : 'Hisob-kitob yopilgan'}</span></div>`).join('')}
+    <div class="qa" style="grid-template-columns:1fr 1fr">
+      ${main.bal > 0 ? '<button data-dt="collect"><b>↩️</b>Qaytardi (menga)</button>' : ''}${main.bal < 0 ? '<button data-dt="repay"><b>✅</b>Qaytardim (unga)</button>' : ''}
+      <button data-dt="lend"><b>📤</b>Yana qarz berdim</button><button data-dt="borrow"><b>📥</b>Yana qarz oldim</button></div>
+    <div class="card" style="background:var(--bg2)" id="psHist">${hist.length ? hist.map(txRow).join('') : '<div class="empty">Oxirgi 400 kunda yozuv yo‘q</div>'}</div>`, ov => {
+    ov.querySelector('[data-close]').onclick = closeSheet;
+    ov.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => {
+      const dt = b.dataset.dt, settle = (dt === 'collect' && main.bal > 0) || (dt === 'repay' && main.bal < 0);
+      const w = activeWallets().find(z => z.currency === main.cur);
+      txForm(null, { type: dt, person, amount: settle ? Math.abs(main.bal) : '', currency: main.cur, wallet_id: w ? w.id : '' });
+    });
+    ov.querySelector('#psHist').onclick = e => { const el = e.target.closest('[data-act="fnEditTx"]'); if (el) txForm(S.ftx.find(t => t.id === el.dataset.id)); };
+  });
+}
+
+async function finAdvice(btn) {
+  const r = await aiRun(btn, { kind: 'fin_advice', summary: finSummary(finCalc()) });
+  if (!r || !r.text) return;
+  localStorage.setItem('fin_advice', JSON.stringify({ date: today(), text: r.text }));
+  render();
+}
+
+function finFab() {
+  if (finSeg === 'plans') return planForm(null, 'save');
+  if (finSeg === 'budget') return budgetForm(null);
+  if (finSeg === 'debts') return txForm(null, { type: 'lend' });
+  txForm(null, { type: 'expense' });
+}
+
+const FIN_ACTS = {
+  fnSeg: el => { finSeg = el.dataset.v; render(); window.scrollTo(0, 0); },
+  fnNew: el => txForm(null, { type: el.dataset.type }),
+  fnHide: () => { hideBal = !hideBal; localStorage.setItem('hide_bal', hideBal ? '1' : '0'); haptic(); render(); },
+  fnNewWallet: () => walletForm(null),
+  fnWallet: el => walletForm(walletBy(el.dataset.id)),
+  fnEditTx: el => { const t = S.ftx.find(z => z.id === el.dataset.id); if (t) txForm(t); },
+  fnNewBudget: el => budgetForm(null, el.dataset.cat || ''),
+  fnEditBudget: el => budgetForm(S.budgets.find(b => b.id === el.dataset.id)),
+  fnNewPlan: () => planForm(null, 'save'),
+  fnEditPlan: el => planForm(S.fplans.find(p => p.id === el.dataset.id)),
+  fnPlanDo: el => planDo(S.fplans.find(p => p.id === el.dataset.id)),
+  fnPlanAdd: el => planAdd(S.fplans.find(p => p.id === el.dataset.id)),
+  fnPerson: el => personSheet(el.dataset.p),
+  fnStatPer: el => { fstatPer = el.dataset.v; render(); },
+  fnCatTx: el => { fx = { q: '', per: { month: 'month', prev: 'prev', '3m': '3m', year: 'year' }[fstatPer] || 'month', type: '', wal: '', cat: el.dataset.cat }; finSeg = 'tx'; render(); window.scrollTo(0, 0); },
+  fnClearF: () => { fx = { q: '', per: fx.per, type: '', wal: '', cat: '' }; render(); },
+  fnAdvice: el => finAdvice(el),
+  fnCats: () => catManager('expense'),
+  fnWallets: () => walletManager(),
+};
+document.getElementById('app').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || !FIN_ACTS[el.dataset.act]) return;
+  if (el.tagName === 'A') e.preventDefault();
+  FIN_ACTS[el.dataset.act](el);
+});
+document.getElementById('app').addEventListener('input', e => {
+  if (e.target.id !== 'xq') return;
+  fx.q = e.target.value; const p = e.target.selectionStart; render(); const n = $('#xq'); if (n) { n.focus(); n.setSelectionRange(p, p); }
+});
+document.getElementById('app').addEventListener('change', e => {
+  const m = { xPer: 'per', xTyp: 'type', xWal: 'wal', xCat: 'cat' }[e.target.id];
+  if (m) { fx[m] = e.target.value; render(); }
+});
+
+/** DEMO: brauzerda ko'rish uchun namunaviy moliya ma'lumotlari */
+function demoFin() {
+  const t = today(), now = nowStr();
+  const W = (name, icon, cur, initial) => ({ id: uid(), name, icon, currency: cur, initial, archived: 0, sort: 0, created_at: now });
+  const cash = W('Naqd pul', '💵', 'UZS', 3500000), card = W('Humo karta', '💳', 'UZS', 4500000), usd = W('Dollar', '💵', 'USD', 1500);
+  S.wallets = [cash, card, usd];
+  S.fcats = DEFAULT_FCATS.map((c, i) => ({ id: uid(), kind: c[0], icon: c[1], name: c[2], keywords: '', archived: 0, sort: i, created_at: now }));
+  S.rates = { UZS: 1, USD: 12850, EUR: 13900, RUB: 140, _date: 'demo' };
+  S.finBase = { since: addDays(t, -400), wallets: {}, debts: {} };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tx = [], add = o => tx.push(Object.assign({ id: uid(), currency: 'UZS', category: '', note: '', person: '', due_date: '', to_wallet_id: '', to_amount: '', created_at: now }, o));
+  const ex = [['Oziq-ovqat', 'Korzinka', 180000], ['Kafe va restoran', 'tushlik', 65000], ['Transport', 'taksi', 25000], ['Transport', 'benzin', 120000], ['Aloqa va internet', 'Uzmobile', 50000], ['Ko‘ngilochar', 'kino', 90000], ['Kiyim', 'krossovka', 450000], ['Sog‘liq', 'dorixona', 70000]];
+  for (let i = 75; i >= 0; i--) {
+    const d = addDays(t, -i), day = parseD(d).getDate();
+    if (day === 5) add({ type: 'income', date: d, amount: 9000000, wallet_id: card.id, category: 'Oylik', note: 'oylik' });
+    if (day === 2) add({ type: 'expense', date: d, amount: 3500000, wallet_id: card.id, category: 'Uy va kommunal', note: 'ijara' });
+    const n = Math.floor(rnd() * 3);
+    for (let j = 0; j < n; j++) { const e = ex[Math.floor(rnd() * (j ? ex.length : 4))]; add({ type: 'expense', date: d, amount: Math.round(e[2] * (0.6 + rnd()) / 1000) * 1000, wallet_id: rnd() < 0.3 ? cash.id : card.id, category: e[0], note: e[1] }); }
+  }
+  add({ type: 'transfer', date: addDays(t, -20), amount: 1000000, wallet_id: card.id, to_wallet_id: cash.id });
+  add({ type: 'lend', date: addDays(t, -12), amount: 500000, wallet_id: cash.id, person: 'Sardor', due_date: addDays(t, 3) });
+  add({ type: 'borrow', date: addDays(t, -30), amount: 2000000, wallet_id: card.id, person: 'Akam', due_date: addDays(t, 20) });
+  add({ type: 'repay', date: addDays(t, -2), amount: 500000, wallet_id: card.id, person: 'Akam' });
+  add({ type: 'lend', date: addDays(t, -40), amount: 100, wallet_id: usd.id, currency: 'USD', person: 'Bobur' });
+  add({ type: 'collect', date: addDays(t, -10), amount: 100, wallet_id: usd.id, currency: 'USD', person: 'Bobur' });
+  S.ftx = tx;
+  S.budgets = [{ id: uid(), category: '', amount: 9000000, period: 'month', active: 1 }, { id: uid(), category: 'Kafe va restoran', amount: 700000, period: 'month', active: 1 }, { id: uid(), category: 'Transport', amount: 1000000, period: 'month', active: 1 }];
+  S.fplans = [
+    { id: uid(), kind: 'save', title: 'Mashina uchun', amount: 15000, currency: 'USD', date: addDays(t, 420), wallet_id: usd.id, status: 'open', saved: 0, repeat: '' },
+    { id: uid(), kind: 'save', title: 'Zaxira fondi', amount: 20000000, currency: 'UZS', date: addDays(t, 180), wallet_id: '', status: 'open', saved: 6500000, repeat: '' },
+    { id: uid(), kind: 'expense', title: 'Uy ijarasi', amount: 3500000, currency: 'UZS', date: nextPlanDate(addMonths(t, 0).slice(0, 8) + '02', 'month'), repeat: 'month', category: 'Uy va kommunal', wallet_id: card.id, status: 'open' },
+    { id: uid(), kind: 'income', title: 'Oylik', amount: 9000000, currency: 'UZS', date: nextPlanDate(t.slice(0, 8) + '05', 'month'), repeat: 'month', category: 'Oylik', wallet_id: card.id, status: 'open' },
+    { id: uid(), kind: 'repay', title: 'Akamga qarzni qaytarish', amount: 1500000, currency: 'UZS', date: addDays(t, 20), person: 'Akam', status: 'open', repeat: '' },
+  ];
+}
+
 /* ===================== EVENTS ===================== */
 document.getElementById('nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -985,6 +2000,7 @@ document.getElementById('nav').addEventListener('click', e => {
 document.getElementById('fab').addEventListener('click', () => {
   haptic();
   if (tab === 'habits') return habitForm(null, 'habit');
+  if (tab === 'finance') return finFab();
   if (tab === 'words') return cardForm(null);
   taskForm(null, null);
 });
@@ -1038,8 +2054,13 @@ document.getElementById('app').addEventListener('click', e => {
     case 'bulkCards': bulkForm(); break;
     case 'saveSettings': {
       const p = { remind_hour: num(val('setHour')), quiz_size: num(val('setQuiz')), notify: num(val('setNotify')),
-        people: listOf(val('setPeople')).join(', '), categories: listOf(val('setCats')).join(', ') };
-      S.user = Object.assign(S.user || {}, p); haptic('ok'); toast('✓ Saqlandi'); send('settings.save', p); break;
+        people: listOf(val('setPeople')).join(', '), categories: listOf(val('setCats')).join(', '),
+        fin_currency: val('setFinCur') || 'UZS', fin_rates: val('setRates') };
+      const curChanged = p.fin_currency !== baseCur();
+      S.user = Object.assign(S.user || {}, p); haptic('ok'); toast('✓ Saqlandi');
+      if (curChanged && !DEMO) { saveLocal(); api('settings.save', p).then(() => load()).catch(err => { toast('⚠️ ' + err.message); load(); }); }
+      else send('settings.save', p);
+      break;
     }
     case 'allowMsgs':
       if (tg && tg.requestWriteAccess) tg.requestWriteAccess(ok => toast(ok ? '✓ Bot sizga xabar yubora oladi' : 'Ruxsat berilmadi'));
