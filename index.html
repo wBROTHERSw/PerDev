@@ -24,7 +24,7 @@
 html,body{margin:0;background:var(--bg2);color:var(--text);font:15px/1.4 "Twemoji Country Flags",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .av{width:44px;height:44px;border-radius:50%;flex:none;background:linear-gradient(135deg,#5eb5f7,#2481cc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;background-size:cover;background-position:center}
 .who{font-weight:600;font-size:14px;display:flex;align-items:center;gap:4px}
-body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 header{padding:14px 16px 6px;display:flex;align-items:center;justify-content:space-between}
 header h1{font-size:22px;margin:0}
 header .sub{color:var(--hint);font-size:13px}
@@ -208,6 +208,13 @@ nav button.on{color:var(--text);font-weight:600}
 .sheet .qa button{background:var(--bg2)}
 .wcard{border-radius:14px}
 .aibar{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border-radius:26px;border:0;background:var(--soft);color:var(--link);text-align:left;font-size:15px;margin:4px 0 8px;cursor:pointer;font-family:inherit}
+.seg.tabs{margin:0 -16px 12px;padding:0 16px;gap:18px;border-bottom:1px solid var(--sep);border-radius:0}
+.seg.tabs button{padding:10px 0 9px;border-radius:0;background:none;color:var(--hint);font-weight:600;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg.tabs button.on{background:none;color:var(--text);border-bottom-color:var(--text)}
+.flt{display:flex;gap:8px;margin:0 0 10px}
+.flt label{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--hint)}
+.flt select{width:100%;padding:9px 10px;border-radius:12px;border:1px solid var(--sep);background:var(--bg2);color:var(--text);font-size:14px;font-family:inherit}
+.aibar .aix{flex:none;background:none;border:0;color:var(--hint);padding:4px;cursor:pointer;display:grid;place-items:center}
 .aibar small{display:block;font-size:13px;opacity:.85;font-weight:400}
 .hrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .hrow::-webkit-scrollbar{display:none}
@@ -246,14 +253,14 @@ nav button.on{color:var(--text);font-weight:600}
 </head>
 <body>
 <div class="sync" id="sync"></div>
-<header><div class="row grow"><button class="av" id="avatar" aria-label="Profil va sozlamalar"></button><div class="grow"><div class="sub" id="subtitle"></div><h1 id="title">Asosiy</h1></div></div><div class="hbtns"><button class="iconb" id="refreshBtn" aria-label="Yangilash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button><button class="aip" id="aiBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI yordam</button></div></header>
+<header><div class="row grow"><div class="grow"><div class="sub" id="subtitle"></div><h1 id="title">Asosiy</h1></div></div><div class="hbtns"><button class="iconb" id="setBtn" aria-label="Sozlamalar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="iconb" id="refreshBtn" aria-label="Yangilash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button><button class="aip" id="aiBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button></div></header>
 <main id="app"><div class="empty">Yuklanmoqda…</div></main>
 <button class="fab" id="fab" aria-label="Qo'shish"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="nav">
   <button data-tab="home" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Asosiy</button>
   <button data-tab="work"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12 3 3 5-6"/></svg>Ishlar</button>
   <button data-tab="finance"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M7 6V5a2 2 0 0 1 2-2h8M16 13h2"/></svg>Moliya</button>
-  <button data-tab="words"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/></svg>Kartalar</button>
+  <button data-tab="words"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/></svg>Lug‘at</button>
   <button data-tab="reminders"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Eslatma<i class="nb" id="remBadge"></i></button>
 </nav>
 
@@ -261,7 +268,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -529,7 +536,7 @@ const dueCards = () => S.cards.filter(c => num(c.box) < MAX_BOX && (!c.next_revi
 const decks = () => [...new Set(S.cards.map(c => c.deck || 'Umumiy'))].sort();
 
 /* ===================== RENDER ===================== */
-const TITLES = { home: 'Asosiy', work: 'Ishlar', finance: 'Moliya', words: 'Kartalar', reminders: 'Eslatmalar', settings: 'Sozlamalar' };
+const TITLES = { home: 'Asosiy', work: 'Ishlar', finance: 'Moliya', words: 'Lug‘at', reminders: 'Eslatmalar', settings: 'Sozlamalar' };
 const firstName = () => { const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {}; return tu.first_name || (S.user && S.user.first_name) || 'Demo'; };
 
 function render() {
@@ -537,7 +544,7 @@ function render() {
   $('#title').textContent = tab === 'home' ? firstName() : TITLES[tab];
   const d = new Date();
   renderWho();
-  $('#subtitle').textContent = (tab === 'home' ? 'Salom! ' : '') + d.getDate() + '-' + MONTHS[d.getMonth()] + ', ' + ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][d.getDay()] + (DEMO ? ' · demo' : '');
+  $('#subtitle').textContent = d.getDate() + '-' + MONTHS[d.getMonth()] + ', ' + ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][d.getDay()] + (DEMO ? ' · demo' : '');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const noFab = tab === 'home' || tab === 'settings' || (tab === 'finance' && (finSeg === 'fstats' || finSeg === 'wallets')) || (tab === 'work' && workSeg === 'stats') || (tab === 'words' && cardSeg === 'stats');
   $('#fab').style.display = noFab ? 'none' : 'grid';
@@ -551,7 +558,7 @@ function render() {
 function renderWho() {
   const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = [tu.first_name || (S.user && S.user.first_name) || '', tu.last_name || ''].join(' ').trim() || 'Demo';
-  const av = $('#avatar');
+  const av = $('#avatar'); if (!av) return;
   const initials = name.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '🙂';
   if (tu.photo_url) {
     av.textContent = '';
@@ -627,16 +634,12 @@ function vToday() {
 
 function vTasks() {
   const t = today(), all = activeTasks();
-  const segs = [['all', 'Hammasi'], ['active', 'Faol'], ['progress', '⏳ Jarayonda'], ['upcoming', 'Rejada'], ['done', 'Bajarilgan'], ['recur', '🔁 Takroriy']];
-  let h = `<div class="seg">${segs.map(([k, l]) => `<button class="${taskSeg === k ? 'on' : ''}" data-act="taskSeg" data-v="${k}">${l}</button>`).join('')}</div>`;
-  const ppl = peopleList();
-  if (ppl.length > 1) {
-    if (taskWho && !ppl.includes(taskWho)) taskWho = '';
-    const openAll = all.filter(isOpen), cnt = p => openAll.filter(x => whoList(x).includes(p)).length;
-    const ini = p => p === ME ? '🙂' : esc(p.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '👤');
-    h += `<div class="strip">${[['', 'Hammasi', openAll.length]].concat(ppl.map(p => [p, p, cnt(p)])).map(([v, l, n]) =>
-      `<button class="pp ${taskWho === v ? 'on' : ''}" data-act="taskWho" data-v="${esc(v)}"><span class="mini">${v ? ini(v) : '👥'}</span>${esc(l)} <em>${n}</em></button>`).join('')}</div>`;
-  }
+  const segs = [['all', 'Hammasi'], ['active', 'Faol'], ['progress', 'Jarayonda'], ['upcoming', 'Rejada'], ['done', 'Bajarilgan'], ['recur', 'Takroriy']];
+  const ppl = peopleList(), openAll = all.filter(isOpen), cnt = p => openAll.filter(x => whoList(x).includes(p)).length;
+  if (taskWho && !ppl.includes(taskWho)) taskWho = '';
+  let h = `<div class="flt"><label><span>Holat</span><select id="fTaskSeg">${segs.map(([k, l]) => `<option value="${k}" ${taskSeg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  if (ppl.length > 1) h += `<label><span>Ijrochi</span><select id="fTaskWho">${[['', 'Hammasi', openAll.length]].concat(ppl.map(p => [p, p, cnt(p)])).map(([v, l, n]) => `<option value="${esc(v)}" ${taskWho === v ? 'selected' : ''}>${esc(l)} (${n})</option>`).join('')}</select></label>`;
+  h += '</div>';
   if (taskSeg === 'recur') {
     h += `<div class="card">${S.recurring.length ? S.recurring.map(r => `<div class="item"><div style="font-size:22px">🔁</div>
       <div class="grow" data-act="editRecur" data-id="${r.id}"><div class="t">${esc(r.title)}</div><div class="muted">${recurText(r)}${r.time ? ' · ' + esc(r.time) : ''}${others(r).length ? ' · 👤 ' + esc(whoList(r).join(', ')) : ''}</div></div>
@@ -798,7 +801,7 @@ function vStats(part) {
 
 
 /* ===================== v1.4: YANGI EKRANLAR ===================== */
-const segBar = (act, cur, list) => `<div class="seg">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+const segBar = (act, cur, list) => `<div class="seg tabs">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 
 function vWork() {
   const body = ({ today: vToday, tasks: vTasks, habits: vHabits, stats: () => vStats('work') })[workSeg] || vToday;
@@ -822,7 +825,7 @@ function vCards() {
     ${kinds.length ? `<div style="margin-top:10px">${kinds.map(([k, n]) => `<span class="tag">${CARD_KINDS[k]} · ${n}</span>`).join('')}</div>` : ''}
     <div style="margin-top:14px"><button class="btn" data-act="quiz" data-mode="${sunday ? 'weekly' : 'daily'}">${due ? 'Takrorlashni boshlash' : sunday ? 'Haftalik test' : 'Mashq qilish'}</button></div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm sec" style="flex:1" data-act="quiz" data-mode="weekly">Haftalik test</button><button class="btn sm sec" style="flex:1" data-act="quiz" data-mode="random">Tasodifiy</button></div></div>`;
-  if (!c.length) h += `<div class="card"><div class="empty">Kartalar so‘z, ibora, maqol yoki atama (ta’rif) o‘rganish uchun.<br>“+” bosib birinchi kartani qo‘shing.</div></div>`;
+  if (!c.length) h += `<div class="card"><div class="empty">Lug‘atda so‘z, ibora, maqol yoki atama (ta’rif) o‘rganish uchun.<br>“+” bosib birinchi kartani qo‘shing.</div></div>`;
   return h;
 }
 
@@ -850,13 +853,13 @@ function vHome() {
   const overdue = all.filter(x => isOverdue(x) && !x.recur_id);
   const todays = sortTasks(all.filter(x => !overdue.includes(x) && (x.due_date === t || x.start_date === t || (x.status === 'in_progress' && !(x.recur_id && x.due_date < t)))));
   const done = todays.filter(x => x.status === 'done').length;
-  let h = `<button class="aibar" data-act="aiOpen">${ic('spark')}<span class="grow"><b>AI yordamchidan so'rang</b><small>“taksi 25 ming kartadan” deb yozing yoki savol bering</small></span>${ic('chev')}</button>`;
+  let h = localStorage.getItem('aibarOff') ? '' : `<div class="aibar"><span class="grow row" data-act="aiOpen" style="gap:12px;cursor:pointer">${ic('spark')}<span class="grow"><b>AI yordamchidan so'rang</b><small>“taksi 25 ming kartadan” deb yozing yoki savol bering</small></span></span><button class="aix" data-act="aibarOff" aria-label="Yopish">${ic('close')}</button></div>`;
   if (activeWallets().length) {
     const F = finCalc(), mtx = S.ftx.filter(x => inR(x, perRange('month'))), inc = sumBy(mtx, 'income'), exp = sumBy(mtx, 'expense');
     h += `<div class="rlink" data-act="goTab" data-v="finance" style="padding:10px 4px 2px"><div class="grow"><div class="muted">Jami balans</div><div style="font-size:32px;font-weight:700;letter-spacing:-.6px;line-height:1.2">${bal(totalBalance(F))}</div>
       <div style="font-size:14px;margin-top:4px"><span class="pos" style="font-weight:600">${sh('+', inc)}</span> &nbsp; <span class="neg" style="font-weight:600">${sh('−', exp)}</span> &nbsp; <span class="muted">${MONTHS[new Date().getMonth()]}</span></div></div></div>`;
   }
-  h += `<div class="qa"><button data-act="qTx" data-type="expense">${ic('minus')}Xarajat</button><button data-act="qTx" data-type="income">${ic('plus')}Daromad</button><button class="pri" data-act="qTx" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="qTask">${ic('task')}Yangi task</button></div>`;
+  h += `<div class="qa"><button data-act="qTx" data-type="expense">${ic('minus')}Xarajat</button><button data-act="qTx" data-type="income">${ic('plus')}Daromad</button><button data-act="qTx" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="qTask">${ic('task')}Yangi task</button></div>`;
   const pct = todays.length ? Math.round(done / todays.length * 100) : 0;
   h += `<div class="card"><h3>Bugun <span class="muted" style="font-weight:400">${done} / ${todays.length} bajarildi</span></h3>
     ${todays.length ? `<div class="bar" style="margin-bottom:6px"><i style="width:${pct}%"></i></div>` + todays.slice(0, 5).map(x => taskRow(x)).join('') : '<div class="empty" style="padding:8px">Bugunga task yo‘q. “Yangi task” ni bosing.</div>'}
@@ -879,7 +882,7 @@ function vHome() {
 }
 
 /* ---- Eslatmalar markazi ---- */
-const REM_SEC = { general: 'Umumiy', work: 'Ishlar', finance: 'Moliya', debt: 'Qarz', cards: 'Kartalar', habits: 'Odatlar' };
+const REM_SEC = { general: 'Umumiy', work: 'Ishlar', finance: 'Moliya', debt: 'Qarz', cards: 'Lug‘at', habits: 'Odatlar' };
 const REM_IC = { general: 'bell', work: 'work', finance: 'wallet', debt: 'debt', cards: 'cards', habits: 'clock' };
 
 /** Barcha bo'limlardan avtomatik eslatmalar + foydalanuvchining o'z eslatmalari. */
@@ -936,7 +939,7 @@ function vRem() {
 function remForm(r, pre) {
   const x = r || Object.assign({ section: remFilter && remFilter !== 'debt' ? remFilter : 'general', date: today(), time: '', repeat: '' }, pre || {});
   let sec = x.section || 'general', rep = x.repeat || '';
-  const SEC = { general: 'Umumiy', work: 'Ishlar', finance: 'Moliya', cards: 'Kartalar', habits: 'Odatlar' };
+  const SEC = { general: 'Umumiy', work: 'Ishlar', finance: 'Moliya', cards: 'Lug‘at', habits: 'Odatlar' };
   openSheet(`<h2>${r ? 'Eslatma' : 'Yangi eslatma'}<button class="icon-btn" data-close aria-label="Yopish">${ic('close')}</button></h2>
     <input id="rText" placeholder="Nimani eslatay?" value="${esc(x.text || '')}" autocomplete="off">
     <label class="f">Bo'lim</label><div class="chips" id="rSec">${Object.entries(SEC).map(([k, l]) => `<button type="button" data-v="${k}" class="${sec === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -974,7 +977,6 @@ function fWallets(F) {
   const wl = activeWallets();
   let h = `<div class="card">${wl.length ? wl.map(w => `<div class="item" data-act="fnWallet" data-id="${w.id}" style="cursor:pointer"><div class="fi">${esc(w.icon || '👛')}</div><div class="grow"><div class="t">${esc(w.name)}</div><div class="muted">${esc(w.currency)}${num(w.initial) ? ' · boshlang‘ich ' + money(num(w.initial), w.currency) : ''}</div></div><div class="amt"><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div></div>`).join('') : '<div class="empty">Hamyon yo‘q</div>'}</div>`;
   h += `<button class="btn" data-act="fnNewWallet">Hamyon qo'shish</button>`;
-  h += `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm sec" style="flex:1" data-act="fnNew" data-type="transfer">Hamyonlar o'rtasida o'tkazma</button><button class="btn sm sec" data-act="fnWallets">Arxiv</button></div>`;
   h += `<div class="card rlink" style="font-size:14px">${ic('info')}<span class="grow">Boshlang'ich balans — hamyonda hozir bor pul. U daromad hisoblanmaydi, hech qaysi kategoriyaga kirmaydi va statistikaga qo'shilmaydi.</span></div>`;
   return h;
 }
@@ -986,13 +988,13 @@ const CHAT_SUG = ['Kartadagi pulni naqdga qanday o‘tkazaman?', 'taksi 25 ming 
 const HELP = [
   [/o.?tkaz|naqdga|kartaga|perevod/i, "O'tkazma (masalan kartadan naqdga):\n1. Moliya → + tugmasi (yoki Asosiy dagi “O'tkazma”)\n2. Tepada “O'tkazma” ni tanlang\n3. Qayerdan: Humo karta, Qayerga: Naqd pul\n4. Summani yozib Saqlash. Jami balans o'zgarmaydi."],
   [/boshlang|balans.*kirit|hamyon.*(qo.?sh|och|yarat)|yangi hamyon/i, "Yangi hamyon: Moliya → Hamyonlar → “Hamyon qo'shish”. Nomi, valyutasi va boshlang'ich balansini (hozir bor pul) yozasiz. Boshlang'ich balans daromad hisoblanmaydi va hech qaysi kategoriyaga kirmaydi.\nBalansni keyin to'g'rilash: hamyonni oching va haqiqiy summani yozing — “Balans tuzatish” yoziladi."],
-  [/ibora|maqol|ta.?rif|atama|karta|so.?z/i, "Kartalar bo'limi: + tugmasi → karta turini tanlang (So'z, Ibora, Maqol, Ta'rif) → old tomoni va orqa tomoni (tarjima yoki ma'nosi). To'plam (deck) bilan guruhlaysiz. Takrorlash sahifasida “Takrorlashni boshlash” ni bosing. Ko'p kartani birdan: To'plamlar → Ko'p karta import."],
+  [/ibora|maqol|ta.?rif|atama|karta|so.?z/i, "Lug‘at bo'limi: + tugmasi → karta turini tanlang (So'z, Ibora, Maqol, Ta'rif) → old tomoni va orqa tomoni (tarjima yoki ma'nosi). To'plam (deck) bilan guruhlaysiz. Takrorlash sahifasida “Takrorlashni boshlash” ni bosing. Ko'p kartani birdan: To'plamlar → Ko'p karta import."],
   [/budjet|limit/i, "Budjet: Moliya → Budjet → “+ Budjet”. Kategoriya (yoki umumiy) va oylik/haftalik limitni yozasiz. 80% va 100% da ogohlantiraman, Eslatmalar bo'limida ham chiqadi."],
   [/eslat|reminder|notif/i, "Eslatma bo'limi: barcha bo'limlarning eslatmalari bir joyda — task muddatlari, qarz sanalari, budjet 80%, rejali to'lovlar, takrorlanadigan kartalar, bajarilmagan odatlar. + bilan o'zingiz eslatma qo'shasiz (sana, vaqt, takrorlash) — vaqti kelganda bot Telegramga yozadi."],
   [/qarz/i, "Qarz: Moliya → + → “Qarz” → Qarz berdim / Qarz oldim, ism, summa va qaytarish muddati. Qaytarilganda xuddi shu yerdan “qaytardim / qaytarib oldim”. Ro'yxat: Moliya → Qarzlar."],
   [/odat|habit|maqsad/i, "Odatlar: Ishlar → Odatlar → + . Har kuni yoki haftada N marta. Asosiy sahifada doirachani bossangiz bugun bajarildi deb belgilanadi."],
   [/task|vazifa|ish/i, "Task: Ishlar → + (yoki Asosiy dagi “Yangi task”). Nomi, kategoriya, kim bajaradi, boshlanish va tugash vaqti, takrorlash. Doirachani bossangiz bajarildi, ▶ — jarayonda."],
-  [/statist|hisobot/i, "Statistika har bo'limning ichida: Ishlar → Statistika, Moliya → Statistika, Kartalar → Statistika."],
+  [/statist|hisobot/i, "Statistika har bo'limning ichida: Ishlar → Statistika, Moliya → Statistika, Lug‘at → Statistika."],
   [/sozlam|valyuta|kurs|soat/i, "Sozlamalar: tepadagi profil rasmingizni bosing. U yerda kunlik xulosa soati, ijrochilar, kategoriyalar, asosiy valyuta va kurslar bor."],
 ];
 function walletByWord(text) {
@@ -1017,7 +1019,7 @@ function localChat(q) {
     return { reply: 'Eslatma qo‘shaymi?', action: { kind: 'reminder', text: q.replace(/eslat(ib qo.?y|ing|)/i, '').trim() || q, date, time: hh ? pad(hh) + ':' + mm : '', section: 'general' } };
   }
   const h = HELP.find(([re]) => re.test(q));
-  return { reply: h ? h[1] : "Bu savolga aniq javob topolmadim. Bo'limlar: Asosiy, Ishlar, Moliya, Kartalar, Eslatma. Aniqroq so'rang, masalan: “qarz qanday yoziladi?”" + (S.ai ? '' : "\n\nAI ulansa (Sozlamalar → AI yordamchi) har qanday savolga javob beraman."), action: null };
+  return { reply: h ? h[1] : "Bu savolga aniq javob topolmadim. Bo'limlar: Asosiy, Ishlar, Moliya, Lug‘at, Eslatma. Aniqroq so'rang, masalan: “qarz qanday yoziladi?”" + (S.ai ? '' : "\n\nAI ulansa (Sozlamalar → AI yordamchi) har qanday savolga javob beraman."), action: null };
 }
 function chatCtx() {
   return { wallets: activeWallets().map(w => w.name), ecats: fcatsOf('expense').map(c => c.name), icats: fcatsOf('income').map(c => c.name) };
@@ -1091,11 +1093,11 @@ function helpChat(prefill) {
 
 /* ===================== v1.4: TANISHTIRUV (yangi foydalanuvchi) ===================== */
 const ONB = [
-  ['spark', 'Salom! Men sizning yordamchingizman', "Ilovani 1 daqiqada ko'rsatib beraman. Keyin ham istalgan savolingizga “AI yordam” tugmasi orqali javob beraman.", 'Tanishuvni boshlaymizmi?'],
+  ['spark', 'Salom! Men sizning yordamchingizman', "Ilovani 1 daqiqada ko'rsatib beraman. Keyin ham istalgan savolingizga “AI” tugmasi orqali javob beraman.", 'Tanishuvni boshlaymizmi?'],
   ['home', 'Kuningiz bir qarashda', 'Asosiy sahifada balans, bugungi tasklar, odatlar va muhim eslatmalar birga turadi. Tez tugmalar: Xarajat, Daromad, O‘tkazma, Yangi task.', 'Har kuni shu yerdan boshlang'],
   ['work', 'Pastda bo‘lim, tepada sahifa', 'Pastki menyuda 5 bo‘lim bor. Bo‘limni bossangiz, tepada uning sahifalari chiqadi: masalan Moliya ichida Tranzaksiyalar, Hamyonlar, Qarzlar, Budjet.', 'Moliya → Hamyonlar'],
   ['bell', 'Barcha eslatmalar bir joyda', 'Task muddati, qarz qaytarish, budjet limiti, karta takrorlash — hammasi Eslatma bo‘limida, bo‘lim bo‘yicha saralangan. O‘zingiz ham eslatma qo‘shasiz.', 'Ertaga 15:00 da qarz qaytarish'],
-  ['spark', 'Savol bo‘lsa — “AI yordam”', 'Ilova haqida so‘rang yoki oddiy gap bilan yozing: “taksi 25 ming kartadan”. Men o‘zim xarajat qilib kiritaman.', 'Taksi · 25 000 so‘m · Humo karta'],
+  ['spark', 'Savol bo‘lsa — “AI” tugmasi', 'Ilova haqida so‘rang yoki oddiy gap bilan yozing: “taksi 25 ming kartadan”. Men o‘zim xarajat qilib kiritaman.', 'Taksi · 25 000 so‘m · Humo karta'],
   ['wallet', 'Hamyonlaringizni qo‘shing', 'Kartada va qo‘lingizda hozir qancha pul bor? Shuni boshlang‘ich balans qilib kiriting. U daromad hisoblanmaydi va hech qaysi kategoriyaga kirmaydi.', 'Humo karta · 12 000 000 so‘m'],
 ];
 function onbDone() {
@@ -1782,7 +1784,7 @@ function vFinance() {
   const F = finCalc();
   const body = ({ home: fHome, tx: fTx, wallets: fWallets, budget: fBudget, plans: fPlans, debts: fDebts, fstats: fStats })[finSeg](F);
   const warn = missingRate.size ? `<div class="card" style="color:#b7791f">⚠️ ${[...missingRate].join(', ')} kursi yo‘q — umumiy summalarda hisobga olinmadi. ⚙️ Sozlamalar → Moliya → Valyuta kurslari.</div>` : '';
-  return `<div class="seg">${segs.map(([k, l]) => `<button class="${finSeg === k ? 'on' : ''}" data-act="fnSeg" data-v="${k}">${l}</button>`).join('')}</div>` + warn + body;
+  return `<div class="seg tabs">${segs.map(([k, l]) => `<button class="${finSeg === k ? 'on' : ''}" data-act="fnSeg" data-v="${k}">${l}</button>`).join('')}</div>` + warn + body;
 }
 
 function fHome(F) {
@@ -1790,7 +1792,7 @@ function fHome(F) {
   const inc = sumBy(mtx, 'income'), exp = sumBy(mtx, 'expense'), wl = activeWallets();
   let h = `<div class="card fbal"><div class="row"><div class="grow"><div class="muted">Jami balans</div><div class="big">${bal(tot)}</div></div><button class="icon-btn" data-act="fnHide" title="Yashirish">${hideBal ? '🙈' : '👁'}</button></div>
     <div class="row" style="gap:8px;margin-top:10px"><div class="kpi grow"><span>Oy daromadi</span><b class="pos" style="font-size:17px">${sh('+', inc)}</b></div><div class="kpi grow"><span>Oy xarajati</span><b class="neg" style="font-size:17px">${sh('−', exp)}</b></div><div class="kpi grow"><span>Sof</span><b style="font-size:17px">${short(inc - exp)}</b></div></div></div>`;
-  h += `<div class="qa"><button data-act="fnNew" data-type="expense">${ic('minus')}Xarajat</button><button data-act="fnNew" data-type="income">${ic('plus')}Daromad</button><button class="pri" data-act="fnNew" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="fnNew" data-type="lend">${ic('debt')}Qarz</button></div>`;
+  h += `<div class="qa"><button data-act="fnNew" data-type="expense">${ic('minus')}Xarajat</button><button data-act="fnNew" data-type="income">${ic('plus')}Daromad</button><button data-act="fnNew" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="fnNew" data-type="lend">${ic('debt')}Qarz</button></div>`;
   h += `<div class="card"><h3>Hamyonlar <button class="btn sm sec" data-act="fnSeg" data-v="wallets">Hammasi</button></h3><div class="wl">${wl.map(w => `<div class="wcard" data-act="fnWallet" data-id="${w.id}"><div class="wi">${esc(w.icon || '👛')}</div><span>${esc(w.name)}</span><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div>`).join('') || '<div class="empty">Hamyon yo‘q</div>'}</div></div>`;
   const bs = activeBudgets().map(b => [b, budgetStat(b).pct]).sort((a, b) => b[1] - a[1]).slice(0, 3);
   if (bs.length) h += `<div class="card"><h3>Budjet <button class="btn sm sec" data-act="fnSeg" data-v="budget">Hammasi</button></h3>${bs.map(x => budgetRow(x[0])).join('')}</div>`;
@@ -1803,7 +1805,7 @@ function fHome(F) {
   if (up.length) h += `<div class="card"><h3>Yaqin rejalar <button class="btn sm sec" data-act="fnSeg" data-v="plans">Hammasi</button></h3>${up.slice(0, 4).map(p => planRow(p, F)).join('')}</div>`;
   if (S.ai) h += adviceCard();
   const rec = txSorted().slice(0, 6);
-  h += `<div class="card"><h3>Oxirgi tranzaksiyalar ${rec.length ? '<button class="btn sm sec" data-act="fnSeg" data-v="tx">Hammasi</button>' : ''}</h3>${rec.length ? rec.map(txRow).join('') : '<div class="empty">Hali tranzaksiya yo‘q. “+” yoki “➖ Xarajat” bosing.</div>'}</div>`;
+  h += `<div class="card"><h3>Oxirgi tranzaksiyalar ${rec.length ? '<button class="btn sm sec" data-act="fnSeg" data-v="tx">Hammasi</button>' : ''}</h3>${rec.length ? rec.map(txRow).join('') : '<div class="empty">Hali tranzaksiyalar yo‘q</div>'}</div>`;
   return h;
 }
 
@@ -2469,7 +2471,7 @@ document.getElementById('fab').addEventListener('click', () => {
   taskForm(null, null);
 });
 document.getElementById('refreshBtn').addEventListener('click', () => { haptic(); load(true); });
-document.getElementById('avatar').addEventListener('click', () => {
+document.getElementById('setBtn').addEventListener('click', () => {
   haptic();
   if (tab === 'settings') return goBack();
   prevTab = tab; tab = 'settings'; render(); window.scrollTo(0, 0);
@@ -2478,7 +2480,7 @@ document.getElementById('avatar').addEventListener('click', () => {
 document.getElementById('app').addEventListener('input', e => {
   if (e.target.id === 'wq') { wordQuery = e.target.value; const p = e.target.selectionStart; render(); const n = $('#wq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }
 });
-document.getElementById('app').addEventListener('change', e => { if (e.target.id === 'wdeck') { wordDeck = e.target.value; render(); } if (e.target.id === 'wkind') { wordKind = e.target.value; render(); } });
+document.getElementById('app').addEventListener('change', e => { if (e.target.id === 'fTaskSeg') { taskSeg = e.target.value; render(); } if (e.target.id === 'fTaskWho') { taskWho = e.target.value; render(); } if (e.target.id === 'wdeck') { wordDeck = e.target.value; render(); } if (e.target.id === 'wkind') { wordKind = e.target.value; render(); } });
 
 document.getElementById('app').addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -2495,6 +2497,7 @@ document.getElementById('app').addEventListener('click', e => {
       setStatusLocal(t, 'in_progress'); haptic('ok'); toast('⏳ Boshlandi'); render(); send('task.status', { id, status: 'in_progress' }); break;
     }
     case 'taskWho': taskWho = el.dataset.v; render(); break;
+    case 'aibarOff': localStorage.setItem('aibarOff', '1'); render(); toast('Yashirildi. AI tepadagi “AI” tugmasida'); break;
     case 'editTask': taskForm(task(), null); break;
     case 'editRecur': taskForm(null, S.recurring.find(r => r.id === id)); break;
     case 'toggleRecur': {
