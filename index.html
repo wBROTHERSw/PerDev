@@ -227,7 +227,37 @@ nav button.on{color:var(--text);font-weight:600}
 .sheet .sbar{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:16px -16px calc(-20px - env(safe-area-inset-bottom));padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--sep);z-index:3}
 .sheet textarea.big{min-height:130px;resize:vertical}
 .subs{margin:4px 0 6px}
-.sub-row{display:flex;align-items:center;gap:8px;padding:2px 0}
+.sub-row{display:flex;align-items:flex-start;gap:8px;padding:2px 0}
+.sub-row .chk{margin-top:6px}
+.sub-row textarea{flex:1;min-width:0;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:none;padding:8px 2px;min-height:0;height:auto;font-size:15px;font-family:inherit;color:var(--text);resize:none;overflow:hidden;line-height:1.35;word-break:break-word}
+.sub-row.dn textarea{text-decoration:line-through;color:var(--hint)}
+.tl{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--sep)}
+.tl:last-of-type{border-bottom:0}
+.tl b{font-variant-numeric:tabular-nums;width:44px;flex:none}
+.tl.past{opacity:.5}
+.tl.nx b{color:var(--link)}
+.leave{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.leave .lbox{background:var(--bg);border-radius:16px;padding:18px;max-width:340px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.leave .lbox .row{margin-top:14px;gap:8px}
+@media (min-width:700px){
+  header,main{max-width:680px;margin-left:auto;margin-right:auto}
+  nav{max-width:680px;margin:0 auto;border-left:1px solid var(--sep);border-right:1px solid var(--sep)}
+  .fab{right:calc(50% - 322px)}
+  .overlay{justify-content:center}
+  .sheet{max-width:640px}
+  .onb>*{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:370px){
+  header{padding:12px 12px 6px}
+  header h1{font-size:19px}
+  .hbtns{gap:4px}
+  .aip{padding:0 10px}
+  .qa button{font-size:12px}
+  .seg.tabs{gap:12px}
+  .seg.tabs button,.seg.tabs .tabsel{font-size:14px}
+}
+@media (hover:hover){ .item,.rlink,.tl{cursor:pointer} button:hover{filter:brightness(.96)} ::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-thumb{background:var(--sep);border-radius:4px} }
 .sub-row .chk{flex:none;width:24px;height:24px;font-size:13px}
 .sub-row input{flex:1;min-width:0;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:none;padding:8px 2px;height:auto;font-size:15px}
 .sub-row.dn input{text-decoration:line-through;color:var(--hint)}
@@ -291,7 +321,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.5.0';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -304,7 +334,7 @@ const PRI = { 3: ['Yuqori', 'red'], 2: ["O'rta", 'amber'], 1: ['Past', ''] };
 
 let S = { user: null, tasks: [], recurring: [], habits: [], habitLog: [], cards: [], reviews: [], ai: false,
   reminders: [], wallets: [], fcats: [], ftx: [], budgets: [], fplans: [], finBase: { since: '', wallets: {}, debts: {} }, rates: {} };
-let wordKind = '', tab = 'home', prevTab = 'home', workSeg = 'today', cardSeg = 'review', remFilter = '', taskSeg = 'active', taskWho = '', wordSeg = 'all', wordDeck = '', wordQuery = '';
+let wordKind = '', tab = 'home', prevTab = 'home', workSeg = 'today', cardSeg = 'review', remFilter = '', taskSeg = 'all', taskWho = '', taskCat = '', wordSeg = 'all', wordDeck = '', wordQuery = '';
 
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} try { tg.setHeaderColor('bg_color'); tg.setBackgroundColor && tg.setBackgroundColor('bg_color'); } catch (e) {} }
 
@@ -385,7 +415,7 @@ function send(action, payload) {
 
 function applySnapshot(d) {
   if (!d) return;
-  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'reminders', 'ai', 'voice', 'wallets', 'fcats', 'ftx', 'budgets', 'fplans', 'finBase', 'rates'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
+  ['user', 'tasks', 'recurring', 'habits', 'habitLog', 'cards', 'reviews', 'reminders', 'chat', 'ai', 'voice', 'wallets', 'fcats', 'ftx', 'budgets', 'fplans', 'finBase', 'rates'].forEach(k => { if (d[k] !== undefined) S[k] = d[k]; });
   saveLocal(); render();
 }
 
@@ -597,6 +627,7 @@ function taskRow(t, showDate) {
   const pr = PRI[num(t.priority)] || null;
   const tags = [];
   if (t.status === 'in_progress') tags.push('<span class="tag blue">Jarayonda</span>');
+  if (num(t.postponed) && isOpen(t)) tags.push(`<span class="tag ${num(t.postponed) >= 3 ? 'red' : 'amber'}">↷ ${num(t.postponed)}×</span>`);
   const sb = parseSubs(t.subtasks); if (sb.length) tags.push(`<span class="tag ${sb.every(z => z.d) ? 'blue' : ''}">✓ ${sb.filter(z => z.d).length}/${sb.length}</span>`);
   if (t.status === 'open' && (t.start_date || t.start_time)) tags.push(`<span class="tag">▶ ${t.start_date && t.start_date !== today() ? human(t.start_date) + ' ' : ''}${esc(t.start_time || '')}</span>`);
   if (t.due_date && (showDate || isOverdue(t) || t.start_date)) tags.push(`<span class="tag ${isOverdue(t) ? 'red' : 'blue'}">${human(t.due_date)}${t.due_time ? ' ' + esc(t.due_time) : ''}</span>`);
@@ -652,13 +683,53 @@ function vToday() {
   const sunday = new Date().getDay() === 0;
   let h = `<div class="card row"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
     <div class="grow"><b>${doneItems} / ${totalItems} bajarildi</b><div class="muted">${todays.length} task${inProg ? ` (⏳ ${inProg})` : ''} · ${habits.length} odat${overdue.length ? ` · <span style="color:var(--bad)">${overdue.length} kechikkan</span>` : ''}</div></div></div>`;
+  h += dayPlan(todays, overdue);
   if (overdue.length) h += `<div class="card"><h3 style="color:var(--bad)">Muddati o'tgan</h3>${overdue.map(x => taskRow(x, true)).join('')}</div>`;
   h += `<div class="card"><h3>Bugungi tasklar</h3>${todays.length ? todays.map(x => taskRow(x)).join('') : '<div class="empty">Bugunga task yo‘q. “+” bosing.</div>'}</div>`;
   if (habits.length) h += `<div class="card"><h3>Odatlar</h3>${habits.map(habitRow).join('')}</div>`;
-  if (nodate.length) h += `<div class="card"><h3>Muddatsiz</h3>${nodate.slice(0, 5).map(x => taskRow(x)).join('')}</div>`;
+  if (nodate.length) h += `<div class="card"><h3>Muddatsiz <span class="muted">${nodate.length}</span></h3>${nodate.slice(0, 5).map(x => taskRow(x)).join('')}${nodate.length > 5 ? `<div class="rlink" data-act="goWork" data-v="tasks" style="color:var(--link);font-size:14px;margin-top:8px">Yana ${nodate.length - 5} ta — barcha tasklar ${ic('chev')}</div>` : ''}</div>`;
   return h;
 }
 
+/** Kechiktirish statistikasi: necha marta keyinga surildi, eng ko'p surilganlar */
+function postponeStats(all, t) {
+  const ms = monthStart(t), d30 = addDays(t, -29);
+  const dates = all.flatMap(x => String(x.postpone_dates || '').split(',').filter(Boolean).map(d => [d, x]));
+  const m30 = dates.filter(([d]) => d >= d30), mon = dates.filter(([d]) => d >= ms);
+  const tasks30 = new Set(m30.map(([, x]) => x.id)).size;
+  const doneM = all.filter(x => x.status === 'done' && String(x.done_at).slice(0, 10) >= ms && x.due_date);
+  const onTime = doneM.filter(x => String(x.done_at).slice(0, 10) <= x.due_date && !num(x.postponed)).length;
+  const top = all.filter(x => isOpen(x) && num(x.postponed) > 0).sort((a, b) => num(b.postponed) - num(a.postponed)).slice(0, 5);
+  const cats = {}; m30.forEach(([, x]) => { const k = x.category || 'Boshqa'; cats[k] = (cats[k] || 0) + 1; });
+  const wd = [0, 0, 0, 0, 0, 0, 0]; m30.forEach(([d]) => { wd[(parseD(d).getDay() + 6) % 7]++; });
+  const wmax = Math.max(...wd);
+  if (!dates.length && !doneM.length) return `<div class="card"><h3>Kechiktirish</h3><div class="muted">Hozircha task keyinga surilmagan. Task muddatini kechroq sanaga o‘zgartirsangiz yoki “Ertaga qoldirish” ni bossangiz, shu yerda hisoblanadi.</div></div>`;
+  return `<div class="card"><h3>Kechiktirish</h3><div class="kpis">
+    <div class="kpi"><b style="color:${mon.length ? 'var(--warn)' : 'var(--text)'}">${mon.length}</b><span>Bu oy keyinga surildi</span></div>
+    <div class="kpi"><b>${tasks30}</b><span>30 kunda surilgan tasklar</span></div>
+    <div class="kpi"><b>${doneM.length ? Math.round(onTime / doneM.length * 100) + '%' : '—'}</b><span>Bu oy surilmasdan o‘z vaqtida</span></div>
+    <div class="kpi"><b>${wmax ? WD[wd.indexOf(wmax)] : '—'}</b><span>Eng ko‘p suriladigan kun</span></div></div>
+    ${top.length ? '<div class="muted" style="margin:12px 0 4px">Eng ko‘p surilgan ochiq tasklar</div>' + top.map(x => `<div class="row" style="margin:6px 0;cursor:pointer" data-act="editTask" data-id="${x.id}"><span class="grow">${esc(x.title)}</span><span class="tag ${num(x.postponed) >= 3 ? 'red' : 'amber'}">↷ ${num(x.postponed)}×</span></div>`).join('') : ''}
+    ${Object.keys(cats).length ? '<div class="muted" style="margin:12px 0 4px">Kategoriya bo‘yicha (30 kun)</div>' + Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row" style="margin:4px 0"><span class="grow">${esc(k)}</span><b>${v}</b></div>`).join('') : ''}</div>`;
+}
+/** Kun tartibi: vaqtli ishlar soat bo'yicha + bandlik darajasi */
+function dayPlan(todays, overdue) {
+  const t = today(), open = todays.filter(isOpen);
+  const ev = [];
+  open.forEach(x => { if (x.start_date === t && x.start_time) ev.push([x.start_time, x.title, x.status === 'in_progress' ? 'jarayonda' : 'boshlanish', x.id]); else if (x.due_date === t && x.due_time) ev.push([x.due_time, x.title, 'muddat', x.id]); });
+  (S.reminders || []).filter(r => !num(r.done) && r.date === t && r.time).forEach(r => ev.push([r.time, r.text, 'eslatma']));
+  ev.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const untimed = open.filter(x => !ev.some(e => e[3] === x.id)).length;
+  const load = open.length + overdue.length;
+  const lv = load >= 9 ? ['Juda band', 'var(--bad)', 100] : load >= 6 ? ['Band', 'var(--warn)', 75] : load >= 3 ? ["O'rtacha", 'var(--link)', 50] : ['Yengil', 'var(--ok)', 25];
+  const now = new Date(), nowS = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  const next = ev.find(e => e[0] >= nowS);
+  return `<div class="card"><h3>Kun tartibi <span class="muted">${ev.length} vaqtli · ${untimed} vaqtsiz</span></h3>
+    <div class="row" style="margin-bottom:8px"><span class="grow">Bandlik: <b style="color:${lv[1]}">${lv[0]}</b> <span class="muted">· ${open.length} ta ish${overdue.length ? ` + ${overdue.length} kechikkan` : ''}</span></span></div>
+    <div class="bar" style="margin-bottom:10px"><i style="width:${lv[2]}%;background:${lv[1]}"></i></div>
+    ${ev.length ? ev.map(e => `<div class="tl ${next === e ? 'nx' : e[0] < nowS ? 'past' : ''}"><b>${esc(e[0])}</b><span class="grow">${esc(e[1])}</span><span class="muted">${e[2]}</span></div>`).join('') : '<div class="muted">Bugun vaqt belgilangan ish yo‘q. Taskga boshlanish yoki tugash vaqtini qo‘ysangiz shu yerda soat bo‘yicha chiqadi.</div>'}
+    ${ev.length && ev[0][0] ? `<div class="muted" style="margin-top:8px">Birinchisi ${esc(ev[0][0])}, oxirgisi ${esc(ev[ev.length - 1][0])}${next ? ` · keyingisi: ${esc(next[0])}` : ''}</div>` : ''}</div>`;
+}
 function vTasks() {
   const t = today(), all = activeTasks();
   const segs = [['all', 'Hammasi'], ['active', 'Faol'], ['progress', 'Jarayonda'], ['upcoming', 'Rejada'], ['done', 'Bajarilgan'], ['recur', 'Takroriy']];
@@ -666,6 +737,9 @@ function vTasks() {
   if (taskWho && !ppl.includes(taskWho)) taskWho = '';
   let h = `<div class="flt"><label><span>Holat</span><select id="fTaskSeg">${segs.map(([k, l]) => `<option value="${k}" ${taskSeg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   if (ppl.length > 1) h += `<label><span>Ijrochi</span><select id="fTaskWho">${[['', 'Hammasi', openAll.length]].concat(ppl.map(p => [p, p, cnt(p)])).map(([v, l, n]) => `<option value="${esc(v)}" ${taskWho === v ? 'selected' : ''}>${esc(l)} (${n})</option>`).join('')}</select></label>`;
+  const cats = [...new Set(catList().concat(openAll.map(x => x.category).filter(Boolean)))];
+  if (taskCat && !cats.includes(taskCat) && taskCat !== '-') taskCat = '';
+  h += `<label><span>Kategoriya</span><select id="fTaskCat"><option value="">Hammasi</option>${cats.map(c => `<option value="${esc(c)}" ${taskCat === c ? 'selected' : ''}>${esc(c)} (${openAll.filter(x => x.category === c).length})</option>`).join('')}<option value="-" ${taskCat === '-' ? 'selected' : ''}>Kategoriyasiz</option></select></label>`;
   h += '</div>';
   if (taskSeg === 'recur') {
     h += `<div class="card">${S.recurring.length ? S.recurring.map(r => `<div class="item"><div style="font-size:22px">🔁</div>
@@ -675,13 +749,24 @@ function vTasks() {
     return h;
   }
   let list;
-  if (taskSeg === 'all') list = sortTasks(all.filter(isOpen)).concat(all.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 100));
+  // takroriy tasklarning faqat eng yaqin ochiq nusxasi ko'rinadi (7 kunlik nusxalar ro'yxatni to'ldirib yubormasin)
+  const firstRec = {}; sortTasks(all.filter(x => isOpen(x) && x.recur_id)).forEach(x => { if (!firstRec[x.recur_id] || (x.due_date || '') < (firstRec[x.recur_id].due_date || '')) firstRec[x.recur_id] = x; });
+  const visible = x => !x.recur_id || !isOpen(x) || firstRec[x.recur_id] === x || (x.due_date && x.due_date <= t);
+  if (taskSeg === 'all') list = sortTasks(all.filter(x => isOpen(x) && visible(x))).concat(all.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 100));
   if (taskSeg === 'active') list = sortTasks(all.filter(x => isOpen(x) && (!x.due_date || x.due_date <= t || x.status === 'in_progress' || (x.start_date && x.start_date <= t)) && !(x.recur_id && x.due_date < t)));
   if (taskSeg === 'progress') list = sortTasks(all.filter(x => x.status === 'in_progress'));
   if (taskSeg === 'upcoming') list = sortTasks(all.filter(x => x.status === 'open' && x.due_date > t && !(x.start_date && x.start_date <= t)));
   if (taskSeg === 'done') list = all.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 100);
   if (taskWho) list = list.filter(x => whoList(x).includes(taskWho));
-  // kategoriya bo'yicha guruhlash
+  if (taskCat) list = list.filter(x => taskCat === '-' ? !x.category : x.category === taskCat);
+  // sana bo'yicha guruhlash (kategoriya filtr orqali)
+  if (taskSeg !== 'done') {
+    const B = [['Muddati o‘tgan', x => isOverdue(x)], ['Jarayonda', x => x.status === 'in_progress'], ['Bugun', x => x.due_date === t || x.start_date === t], ['Ertaga', x => x.due_date === addDays(t, 1)], ['Shu hafta', x => x.due_date && x.due_date <= addDays(t, 7)], ['Keyinroq', x => x.due_date > addDays(t, 7)], ['Muddatsiz', x => !x.due_date], ['Bajarilgan', x => x.status === 'done']];
+    const used = new Set();
+    let out = '';
+    B.forEach(([name, fn]) => { const g = list.filter(x => !used.has(x) && fn(x)); g.forEach(x => used.add(x)); if (g.length) out += `<div class="card"><h3>${name} <span class="muted">${g.length}</span></h3>${g.map(x => taskRow(x, true)).join('')}</div>`; });
+    return h + (out || '<div class="card"><div class="empty">Bu yerda hozircha bo‘sh.</div></div>');
+  }
   const groups = {};
   list.forEach(x => { const k = taskSeg === 'upcoming' ? human(x.due_date) : (x.category || 'Boshqa'); (groups[k] = groups[k] || []).push(x); });
   const keys = Object.keys(groups);
@@ -705,6 +790,11 @@ function vSettings() {
     <label class="f">Valyuta kurslari, 1 birlik = so'm (ixtiyoriy)</label><input id="setRates" value="${esc(u.fin_rates || '')}" placeholder="USD=12850, EUR=13900">
     <div class="muted" style="font-size:12px;margin-top:4px">Bo'sh qoldirsangiz Markaziy bank (cbu.uz) kursi olinadi${S.rates && S.rates.USD ? ` · hozir: 1 USD = ${fmtN(num(S.rates.USD), 2)} so'm${S.rates._date ? ' (' + esc(S.rates._date) + ')' : ''}` : ''}.</div>
     <div class="row" style="gap:6px;margin-top:10px"><button class="btn sm sec" data-act="fnCats">🏷 Kategoriyalar</button><button class="btn sm sec" data-act="fnWallets">👛 Hamyonlar</button></div></div>`;
+  const txr = u.tx_remind === undefined || u.tx_remind === '' ? '' : String(num(u.tx_remind));
+  h += `<div class="card"><h3>Bot xabarlari</h3>
+    <label class="f">Tranzaksiya yozishni eslatish (bugun hech narsa yozilmagan bo'lsa)</label><select id="setTxRem"><option value="" ${txr === '' ? 'selected' : ''}>O'chiq</option>${[12, 14, 18, 19, 20, 21, 22, 23].map(i => `<option value="${i}" ${txr === String(i) ? 'selected' : ''}>${pad(i)}:00</option>`).join('')}</select>
+    <label class="f">Task boshlanish va muddat xabarlari</label><select id="setQuiet"><option value="0" ${num(u.quiet) !== 1 ? 'selected' : ''}>Ovozli</option><option value="1" ${num(u.quiet) === 1 ? 'selected' : ''}>Ovozsiz (faqat hisobot va eslatmalar ovozli)</option></select>
+    <div class="muted" style="font-size:12px;margin-top:6px">Kunlik hisobot “⏰ KUNLIK HISOBOT” sarlavhasi bilan keladi va chat tepasiga qadaladi. Budilnikdek alohida ovoz uchun: Telegram'da bot chatini oching → bot nomini bosing → Bildirishnomalar → Ovoz → o‘zingiz tanlagan ovozni qo‘ying.</div></div>`;
   const hb = localStorage.getItem('home_bal') || 'show';
   h += `<div class="card"><h3>Asosiy sahifa</h3>
     <label class="f">Jami balans</label><select id="setHomeBal"><option value="show" ${hb === 'show' && !hideBal ? 'selected' : ''}>Ko'rsatish</option><option value="mask" ${hb === 'show' && hideBal ? 'selected' : ''}>Summani yashirish (•••)</option><option value="hide" ${hb === 'hide' ? 'selected' : ''}>Umuman ko'rsatmaslik</option></select></div>`;
@@ -800,6 +890,7 @@ function vStats(part) {
     ${ppl.length > 1 || (ppl[0] && ppl[0].p !== ME) ? '<div class="muted" style="margin:12px 0 6px">Ijrochilar kesimida</div>' + ppl.map(r => `<div class="row" style="margin:6px 0"><span class="grow">👤 ${esc(r.p)}</span><span class="tag">⚪ ${r.open}</span><span class="tag amber">⏳ ${r.prog}</span><span class="tag red">🔴 ${r.late}</span><span class="tag blue">✅ ${r.done}</span></div>`).join('') + '<div class="muted" style="font-size:11px">⚪ yangi · ⏳ jarayonda · 🔴 kechikkan · ✅ 30 kunda bajarilgan</div>' : ''}
     ${Object.keys(cats).length ? '<div class="muted" style="margin:12px 0 6px">Kategoriyalar (30 kun)</div>' + Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row" style="margin:5px 0"><span style="width:90px" class="muted">${esc(k)}</span><div class="bar grow"><i style="width:${v / catMax * 100}%"></i></div><b style="width:28px;text-align:right">${v}</b></div>`).join('') : ''}</div>`;
 
+  if (part !== 'cards') h += postponeStats(all, t);
   const hs = habitList('habit');
   if (part !== 'cards' && hs.length) h += `<div class="card"><h3>Odatlar (30 kun)</h3>${hs.map(x => { const c = consistency(x, 30), st = streak(x), b = bestStreak(x);
     return `<div style="margin:9px 0"><div class="row"><span class="grow">${esc(x.icon || '')} ${esc(x.name)}</span><b>${c}%</b></div><div class="bar" style="margin:4px 0"><i style="width:${c}%;background:var(--ok)"></i></div><div class="muted">🔥 Hozir: ${st.cur} ${st.unit}${b !== null ? ' · Rekord: ' + b + ' kun' : ''}</div></div>`; }).join('')}</div>`;
@@ -1012,7 +1103,9 @@ function remDoneLocal(r) {
 /* ---- Moliya → Hamyonlar ---- */
 function fWallets(F) {
   const wl = activeWallets();
-  let h = `<div class="card">${wl.length ? wl.map(w => `<div class="item" data-act="fnWallet" data-id="${w.id}" style="cursor:pointer"><div class="fi">${esc(w.icon || '👛')}</div><div class="grow"><div class="t">${esc(w.name)}</div><div class="muted">${esc(w.currency)}${num(w.initial) ? ' · boshlang‘ich ' + money(num(w.initial), w.currency) : ''}</div></div><div class="amt"><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div></div>`).join('') : '<div class="empty">Hamyon yo‘q</div>'}</div>`;
+  let h = `<div class="card">${wl.length ? wl.map(w => `<div class="item" data-act="fnWallet" data-id="${w.id}" style="cursor:pointer"><div class="fi">${esc(w.icon || '👛')}</div><div class="grow"><div class="t">${esc(w.name)}</div><div class="muted">${esc(w.currency)}${inTotal(w) ? '' : ' · <b>jamiga kirmaydi</b>'}${num(w.initial) ? ' · boshlang‘ich ' + money(num(w.initial), w.currency) : ''}</div></div><div class="amt"><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div></div>`).join('') : '<div class="empty">Hamyon yo‘q</div>'}</div>`;
+  const ex = wl.filter(w => !inTotal(w));
+  if (ex.length) h += `<div class="muted" style="margin:-2px 4px 10px;font-size:13px">Jami balans: ${bal(totalBalance(F))} · ${ex.map(w => esc(w.name)).join(', ')} qo‘shilmagan</div>`;
   h += `<button class="btn" data-act="fnNewWallet">Hamyon qo'shish</button>`;
   h += `<div class="card rlink" style="font-size:14px">${ic('info')}<span class="grow">Boshlang'ich balans — hamyonda hozir bor pul. U daromad hisoblanmaydi, hech qaysi kategoriyaga kirmaydi va statistikaga qo'shilmaydi.</span></div>`;
   return h;
@@ -1021,6 +1114,17 @@ function fWallets(F) {
 
 /* ===================== v1.4: AI YORDAMCHI (chat) ===================== */
 let CHAT = [];
+/** AI yozishmalari serverda (AiChat varag'i) va telefonda saqlanadi */
+function logChat(items) {
+  S.chat = (S.chat || []).concat(items.map(m => ({ role: m.role, text: m.text, action: m.action ? JSON.stringify(m.action) : '', created_at: nowStr() }))).slice(-80);
+  saveLocal();
+  if (!DEMO) api('chat.add', { items }).catch(() => {});
+}
+function hydrateChat() {
+  if (CHAT.length || !(S.chat || []).length) return;
+  S.chat.forEach(r => { let a = null; try { a = r.action ? JSON.parse(r.action) : null; } catch (e) {} CHAT.push({ me: r.role === 'me' ? 1 : 0, text: String(r.text || ''), action: a, status: a ? ' ' : '' }); });
+  CHAT.push({ me: 0, text: '— oldingi yozishmalar —', sep: 1 });
+}
 const CHAT_SUG = ['Kartadagi pulni naqdga qanday o‘tkazaman?', 'taksi 25 ming kartadan', 'Boshlang‘ich balansni qanday kiritaman?', 'Ibora qanday qo‘shiladi?', 'Budjet qanday qo‘yiladi?', 'Eslatma qanday ishlaydi?'];
 const HELP = [
   [/o.?tkaz|naqdga|kartaga|perevod/i, "O'tkazma (masalan kartadan naqdga):\n1. Moliya → + tugmasi (yoki Asosiy dagi “O'tkazma”)\n2. Tepada “O'tkazma” ni tanlang\n3. Qayerdan: Humo karta, Qayerga: Naqd pul\n4. Summani yozib Saqlash. Jami balans o'zgarmaydi."],
@@ -1097,7 +1201,7 @@ function actText(a) {
 function renderChat() {
   const el = $('#chat'); if (!el) return;
   const list = CHAT.length ? CHAT : [{ me: 0, text: 'Salom! Ilova haqida savol bering yoki oddiy gap bilan buyruq yozing:\n• “taksi 25 ming kartadan”\n• “kartadan naqdga 500 ming”\n• “ertaga 10:00 da hisobotni eslat”' }];
-  el.innerHTML = list.map((m, i) => `<div class="msg ${m.me ? 'me' : 'ai'}">${esc(m.text)}${m.action ? `<div class="act">${actText(m.action)}${m.status ? `<div style="margin-top:8px;font-weight:600">${m.status}</div>` : m.action.need && m.action.need.length ? needChips(m.action, i) : `<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-ca="ok" data-i="${i}">Saqlash</button><button class="btn sm sec" style="flex:1" data-ca="edit" data-i="${i}">Tahrirlash</button></div>`}</div>` : ''}</div>`).join('') + (CHAT.busy ? '<div class="msg ai muted">Yozmoqda…</div>' : '');
+  el.innerHTML = list.map((m, i) => m.sep ? `<div class="muted" style="text-align:center;font-size:12px;margin:6px 0">— yangi suhbat —</div>` : `<div class="msg ${m.me ? 'me' : 'ai'}">${esc(m.text)}${m.action ? `<div class="act">${actText(m.action)}${m.status ? `<div style="margin-top:8px;font-weight:600">${m.status}</div>` : m.action.need && m.action.need.length ? needChips(m.action, i) : `<div class="row" style="gap:6px;margin-top:10px"><button class="btn sm" style="flex:1" data-ca="ok" data-i="${i}">Saqlash</button><button class="btn sm sec" style="flex:1" data-ca="edit" data-i="${i}">Tahrirlash</button></div>`}</div>` : ''}</div>`).join('') + (CHAT.busy ? '<div class="msg ai muted">Yozmoqda…</div>' : '');
   el.scrollTop = el.scrollHeight;
 }
 async function chatAsk(q) {
@@ -1105,7 +1209,7 @@ async function chatAsk(q) {
   CHAT.push({ me: 1, text: q }); CHAT.busy = true; renderChat();
   let r = null;
   if (S.ai && !DEMO) {
-    try { r = await api('ai', { kind: 'chat', q, history: CHAT.slice(-7, -1).map(m => ({ me: m.me, text: m.text })), ctx: chatCtx() }); }
+    try { r = await api('ai', { kind: 'chat', q, history: CHAT.filter(m => !m.sep).slice(-7, -1).map(m => ({ me: m.me, text: m.text })), ctx: chatCtx() }); }
     catch (e) { toast('⚠️ ' + e.message, 3000); }
   }
   if (!r || (!r.reply && !r.action)) r = localChat(q);
@@ -1115,6 +1219,7 @@ async function chatAsk(q) {
     text = TT[r.action.type][1] + ' — ' + money(r.action.amount) + '. ' + (r.action.need.length ? 'Bir-ikki narsani aniqlashtiraylik:' : 'Tekshiring va “Saqlash” ni bosing.');
   }
   CHAT.busy = false; CHAT.push({ me: 0, text, action: r.action || null }); renderChat();
+  logChat([{ role: 'me', text: q }, { role: 'ai', text, action: r.action || null }]);
 }
 function runAction(a, edit) {
   const t = today();
@@ -1160,11 +1265,12 @@ async function voiceRec(btn, inp) {
   rec.start();
 }
 function helpChat(prefill) {
+  hydrateChat();
   openSheet(`<h2>AI yordamchi<button class="icon-btn" data-close aria-label="Yopish">${ic('close')}</button></h2>
     <div class="chat" id="chat"></div>
     <div class="strip" id="chatSug" style="margin:0 -16px;padding:0 16px 10px">${CHAT_SUG.map(x => `<button class="pp" style="padding:7px 12px" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <div class="cin"><input id="chatIn" placeholder="Savol yoki buyruq yozing…" autocomplete="off" aria-label="Savol">${S.voice && !DEMO ? `<button id="chatMic" class="mic" aria-label="Ovoz yozish">${ic('mic')}</button>` : ''}<button id="chatSend" aria-label="Yuborish">${ic('send')}</button></div>
-    <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px"><a href="#" id="chatOnb" style="color:var(--link)">Tanishtiruvni qayta ko'rish</a><span class="muted">${S.ai && !DEMO ? 'AI ulangan' : 'Oddiy rejim'}</span></div>`, ov => {
+    <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px"><span><a href="#" id="chatOnb" style="color:var(--link)">Tanishtiruv</a> · <a href="#" id="chatClr" style="color:var(--link)">Tarixni tozalash</a></span><span class="muted">${S.ai && !DEMO ? 'AI ulangan' : 'Oddiy rejim'}</span></div>`, ov => {
     const q = z => ov.querySelector(z), inp = q('#chatIn');
     q('[data-close]').onclick = closeSheet;
     renderChat();
@@ -1173,6 +1279,7 @@ function helpChat(prefill) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     q('#chatSug').onclick = e => { const b = e.target.closest('[data-q]'); if (b) chatAsk(b.dataset.q); };
     const mic = q('#chatMic'); if (mic) mic.onclick = () => voiceRec(mic, inp);
+    q('#chatClr').onclick = e => { e.preventDefault(); CHAT.length = 0; S.chat = []; saveLocal(); renderChat(); if (!DEMO) api('chat.clear', {}).catch(() => {}); toast('Tarix tozalandi'); };
     q('#chatOnb').onclick = e => { e.preventDefault(); closeSheet(); onboarding(0); };
     q('#chat').onclick = e => {
       const cw = e.target.closest('[data-cw]');
@@ -1227,13 +1334,43 @@ function openSheet(html, onMount) {
   closeSheet();
   const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'ov';
   ov.innerHTML = `<div class="sheet">${html}</div>`;
-  ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });
+  ov.addEventListener('click', e => { if (e.target === ov) tryClose(); });
   document.body.appendChild(ov);
-  if (tg && tg.BackButton) { tg.BackButton.offClick(goBack); tg.BackButton.show(); sheetClose = () => closeSheet(); tg.BackButton.onClick(sheetClose); }
+  if (tg && tg.BackButton) { tg.BackButton.offClick(goBack); tg.BackButton.show(); sheetClose = () => tryClose(); tg.BackButton.onClick(sheetClose); }
   onMount && onMount(ov);
+  // saqlanmagan o'zgarishlarni kuzatish: faqat "Saqlash" tugmasi bor formalarda
+  const sv = ov.querySelector('[id$="Save"]');
+  ov._guard = !!sv;
+  if (sv) {
+    ov.querySelectorAll('[data-close]').forEach(b => { b.onclick = tryClose; });
+    setTimeout(() => { if (ov.isConnected) ov._init = formState(ov); }, 30);
+    try { tg && tg.enableClosingConfirmation && tg.enableClosingConfirmation(); } catch (e) {}
+  }
+}
+function formState(ov) {
+  return [...ov.querySelectorAll('input,textarea,select')].filter(el => el.id !== 'chatIn').map(el => el.type === 'checkbox' ? el.checked : el.value).join('\u0001') + '|' +
+    [...ov.querySelectorAll('.chips button.on,.seg button.on')].map(b => b.dataset.v || b.textContent).join(',');
+}
+/** Foydalanuvchi oynani yopmoqchi: o'zgarish bo'lsa so'raymiz */
+function tryClose() {
+  const ov = $('#ov'); if (!ov) return;
+  if (!ov._guard || ov._init === undefined || formState(ov) === ov._init || ov.querySelector('.leave')) { if (!ov.querySelector('.leave')) closeSheet(); return; }
+  const sv = ov.querySelector('[id$="Save"]');
+  const d = document.createElement('div'); d.className = 'leave';
+  d.innerHTML = `<div class="lbox"><b>Saqlanmagan o‘zgarishlar bor</b><div class="muted" style="margin-top:4px">Chiqsangiz, yozganlaringiz saqlanmaydi.</div>
+    <div class="row"><button class="btn sec" data-lv="go">Chiqish</button>${sv ? '<button class="btn" data-lv="save">Saqlash</button>' : '<button class="btn" data-lv="stay">Qolish</button>'}</div></div>`;
+  d.onclick = e => {
+    const b = e.target.closest('[data-lv]'); if (!b && e.target !== d) return;
+    const a = b ? b.dataset.lv : 'stay';
+    d.remove();
+    if (a === 'go') closeSheet();
+    if (a === 'save' && sv) sv.click();
+  };
+  ov.appendChild(d); haptic();
 }
 function closeSheet() {
   const ov = $('#ov'); if (ov) ov.remove();
+  try { tg && tg.disableClosingConfirmation && tg.disableClosingConfirmation(); } catch (e) {}
   if (tg && tg.BackButton) { tg.BackButton.hide(); if (sheetClose) tg.BackButton.offClick(sheetClose); sheetClose = null; }
   syncBack();
 }
@@ -1268,22 +1405,25 @@ function taskForm(task, rule) {
       <div id="fMdBox"><label class="f">Oyning kuni</label><input type="number" min="1" max="31" id="fMd" value="${esc(x.monthday || new Date().getDate())}"></div></div>
       <label class="f">Tugash sanasi (ixtiyoriy)</label><input type="date" id="fEnd" value="${esc(x.end_date)}">
     </div>`}
-    ${task || rule ? `<div style="margin-top:16px"><button class="btn danger" id="fDel">O‘chirish</button></div>` : ''}
+    ${task && isOpen(task) && !editingInstance ? `<div style="margin-top:16px"><button type="button" class="btn sec" id="fTmr">↷ Ertaga qoldirish</button>${num(task.postponed) ? `<div class="muted" style="margin-top:4px;text-align:center">Bu task ${num(task.postponed)} marta keyinga surilgan</div>` : ''}</div>` : ''}
+    ${task || rule ? `<div style="margin-top:8px"><button class="btn danger" id="fDel">O‘chirish</button></div>` : ''}
     <div class="sbar"><button class="btn" id="fSave" style="width:100%">Saqlash</button></div>`, ov => {
     let curFreq = freq;
     // ---- kichik tasklar ----
     let subs = parseSubs(x.subtasks);
+    const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
     const subBox = ov.querySelector('#fSubs');
     const persistSubs = () => { if (!task || !task.id) return; const ex = S.tasks.find(t => t.id === task.id); const js = subsJson(subs); if (ex) ex.subtasks = js; render(); send('task.subs', { id: task.id, subtasks: js }); };
     const drawSubs = focusI => {
-      subBox.innerHTML = subs.map((z, i) => `<div class="sub-row ${z.d ? 'dn' : ''}"><button type="button" class="chk ${z.d ? 'on' : ''}" data-st="${i}" aria-label="Bajarildi">${z.d ? '✓' : ''}</button><input data-si="${i}" value="${esc(z.t)}" placeholder="Kichik task"><button type="button" class="sx" data-sx="${i}" aria-label="O‘chirish">${ic('close')}</button></div>`).join('');
+      subBox.innerHTML = subs.map((z, i) => `<div class="sub-row ${z.d ? 'dn' : ''}"><button type="button" class="chk ${z.d ? 'on' : ''}" data-st="${i}" aria-label="Bajarildi">${z.d ? '✓' : ''}</button><textarea data-si="${i}" rows="1" placeholder="Kichik task">${esc(z.t)}</textarea><button type="button" class="sx" data-sx="${i}" aria-label="O‘chirish">${ic('close')}</button></div>`).join('');
       const n = subs.filter(z => z.t.trim()).length, d = subs.filter(z => z.t.trim() && z.d).length;
       ov.querySelector('#fSubCnt').textContent = n ? d + '/' + n : '';
+      subBox.querySelectorAll('textarea').forEach(grow);
       if (focusI !== undefined) { const el = subBox.querySelector(`[data-si="${focusI}"]`); if (el) el.focus(); }
     };
     drawSubs();
     ov.querySelector('#fSubAdd').onclick = () => { subs.push({ t: '', d: 0 }); drawSubs(subs.length - 1); };
-    subBox.addEventListener('input', e => { const i = e.target.dataset.si; if (i !== undefined) subs[num(i)].t = e.target.value; });
+    subBox.addEventListener('input', e => { const i = e.target.dataset.si; if (i !== undefined) { subs[num(i)].t = e.target.value; grow(e.target); } });
     subBox.addEventListener('keydown', e => { const i = e.target.dataset.si; if (i !== undefined && e.key === 'Enter') { e.preventDefault(); subs.splice(num(i) + 1, 0, { t: '', d: 0 }); drawSubs(num(i) + 1); } });
     subBox.addEventListener('click', e => {
       const st = e.target.closest('[data-st]'), sx = e.target.closest('[data-sx]');
@@ -1331,6 +1471,7 @@ function taskForm(task, rule) {
         const stBtn = ov.querySelector('#fStatus button.on');
         if (stBtn) obj.status = stBtn.dataset.v;
         const ex = S.tasks.find(t => t.id === obj.id);
+        if (ex && ex.due_date && obj.due_date && obj.due_date > ex.due_date && ex.status !== 'done') { ex.postponed = num(ex.postponed) + 1; ex.postpone_dates = (ex.postpone_dates ? ex.postpone_dates + ',' : '') + today(); }
         if (ex) { const st = obj.status; Object.assign(ex, obj, { status: ex.status }); if (st && st !== ex.status) setStatusLocal(ex, st); }
         else S.tasks.push(Object.assign({ status: 'open', created_at: nowStr() }, obj));
         closeSheet(); render(); haptic('ok'); send('task.save', obj);
@@ -1346,6 +1487,13 @@ function taskForm(task, rule) {
         if (DEMO) { await api('recur.save', r); render(); return; }
         toast('🔁 Saqlanmoqda…'); api('recur.save', r).then(applySnapshot).catch(e => { toast('⚠️ ' + e.message); load(); });
       }
+    };
+    const tmr = ov.querySelector('#fTmr');
+    if (tmr) tmr.onclick = () => {
+      const tm = addDays(today(), 1), d = ov.querySelector('#fDate'), sd = ov.querySelector('#fSDate');
+      if (d) d.value = d.value && d.value > tm ? d.value : tm;
+      if (sd && sd.value && sd.value < tm) sd.value = tm;
+      haptic(); doSave();
     };
     const del = ov.querySelector('#fDel');
     if (del) del.onclick = async () => {
@@ -1727,7 +1875,8 @@ const activeWallets = () => S.wallets.filter(w => num(w.archived) !== 1).sort(by
 const walletBy = id => S.wallets.find(w => w.id === id);
 const fcatsOf = kind => S.fcats.filter(c => num(c.archived) !== 1 && (c.kind || 'expense') === kind).sort(bySort);
 const catIcon = name => (S.fcats.find(c => c.name === name) || {}).icon || '📦';
-const totalBalance = F => activeWallets().reduce((s, w) => s + toBase(F.wb[w.id] || 0, w.currency), 0);
+const inTotal = w => String(w.in_total) !== '0';
+const totalBalance = F => activeWallets().filter(inTotal).reduce((s, w) => s + toBase(F.wb[w.id] || 0, w.currency), 0);
 const txB = t => toBase(num(t.amount), t.currency);
 const sumBy = (list, type) => list.filter(t => t.type === type).reduce((s, t) => s + txB(t), 0);
 const txSorted = () => S.ftx.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.created_at).localeCompare(String(a.created_at)));
@@ -2291,20 +2440,24 @@ function walletForm(w) {
     ${used ? '<div class="muted" style="font-size:12px">Tranzaksiyasi bor hamyonning valyutasi o‘zgarmaydi.</div>' : ''}
     ${w ? `<label class="f">Hozirgi balans — farq bo‘lsa haqiqiy summani yozing, “Balans tuzatish” yoziladi</label><input id="wBal" inputmode="decimal" value="${fmtIn(cur)}">`
       : '<label class="f">Boshlang‘ich balans — hozir hamyonda bor pul</label><input id="wInit" inputmode="decimal" placeholder="0"><div class="muted" style="font-size:12px;margin-top:4px">Daromad hisoblanmaydi, hech qaysi kategoriyaga kirmaydi va statistikaga qo‘shilmaydi.</div>'}
+    <label class="f">Jami balansga qo‘shilsinmi?</label><div class="seg" id="wTot"><button type="button" data-v="1" class="${!w || inTotal(w) ? 'on' : ''}">Ha, qo‘shilsin</button><button type="button" data-v="0" class="${w && !inTotal(w) ? 'on' : ''}">Yo‘q, alohida</button></div>
+    <div class="muted" style="font-size:12px">“Yo‘q” — masalan jamg‘arma yoki ish hamyoni: balansi hamyonda ko‘rinadi, lekin umumiy balansga qo‘shilmaydi.</div>
     <div style="margin-top:16px"><button class="btn" id="wSave">Saqlash</button></div>
     ${w ? `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sec" id="wTx">📜 Tranzaksiyalari</button><button class="btn sec" id="wTr">🔁 O'tkazma</button></div>
       <div style="margin-top:8px"><button class="btn danger" id="wDel">O‘chirish</button></div>` : ''}`, ov => {
     const q = s => ov.querySelector(s);
     q('[data-close]').onclick = closeSheet;
     q('#wIcons').onclick = e => { const b = e.target.closest('button'); if (b) q('#wIcon').value = b.dataset.v; };
+    q('#wTot').onclick = e => { const b = e.target.closest('button'); if (b) q('#wTot').querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); };
+    const totV = () => (q('#wTot button.on') || {}).dataset ? q('#wTot button.on').dataset.v : '1';
     if (!w) setTimeout(() => q('#wName').focus(), 60);
     q('#wSave').onclick = () => {
       const name = q('#wName').value.trim(); if (!name) return toast('Nomini yozing');
       if (!w) {
-        const o = { id: uid(), name, icon: q('#wIcon').value.trim() || '👛', currency: q('#wCur').value, initial: parseAmt(q('#wInit').value), archived: 0, sort: S.wallets.length, created_at: nowStr() };
+        const o = { id: uid(), name, icon: q('#wIcon').value.trim() || '👛', currency: q('#wCur').value, initial: parseAmt(q('#wInit').value), archived: 0, sort: S.wallets.length, created_at: nowStr(), in_total: num(totV()) };
         S.wallets.push(o); closeSheet(); render(); haptic('ok'); send('fin.wallet.save', o); return;
       }
-      const o = { id: w.id, name, icon: q('#wIcon').value.trim() || '👛' };
+      const o = { id: w.id, name, icon: q('#wIcon').value.trim() || '👛', in_total: num(totV()) };
       if (!used) o.currency = q('#wCur').value;
       Object.assign(w, o); send('fin.wallet.save', o);
       const nb = parseAmt(q('#wBal').value), diff = Math.round((nb - cur) * 100) / 100;
@@ -2638,7 +2791,7 @@ document.addEventListener('wheel', e => {
   if (!el || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth + 2) return;
   el.scrollLeft += e.deltaY; e.preventDefault();
 }, { passive: false });
-document.getElementById('app').addEventListener('change', e => { if (e.target.id === 'fTaskSeg') { taskSeg = e.target.value; render(); } if (e.target.id === 'fTaskWho') { taskWho = e.target.value; render(); } if (e.target.id === 'wdeck') { wordDeck = e.target.value; render(); } if (e.target.id === 'wkind') { wordKind = e.target.value; render(); } });
+document.getElementById('app').addEventListener('change', e => { if (e.target.id === 'fTaskCat') { taskCat = e.target.value; render(); } if (e.target.id === 'fTaskSeg') { taskSeg = e.target.value; render(); } if (e.target.id === 'fTaskWho') { taskWho = e.target.value; render(); } if (e.target.id === 'wdeck') { wordDeck = e.target.value; render(); } if (e.target.id === 'wkind') { wordKind = e.target.value; render(); } });
 
 document.getElementById('app').addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -2670,7 +2823,7 @@ document.getElementById('app').addEventListener('click', e => {
     case 'cardSeg': cardSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'remFilter': remFilter = el.dataset.v; render(); break;
     case 'goTab': tab = el.dataset.v; render(); window.scrollTo(0, 0); break;
-    case 'goWork': tab = 'work'; workSeg = el.dataset.v || 'today'; if (workSeg === 'tasks') taskSeg = 'active'; render(); window.scrollTo(0, 0); break;
+    case 'goWork': tab = 'work'; workSeg = el.dataset.v || 'today'; if (workSeg === 'tasks') taskSeg = 'all'; render(); window.scrollTo(0, 0); break;
     case 'finSeg': tab = 'finance'; finSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'qTx': haptic(); txForm(null, { type: el.dataset.type }); break;
     case 'qTask': haptic(); taskForm(null, null); break;
@@ -2694,7 +2847,7 @@ document.getElementById('app').addEventListener('click', e => {
     case 'saveSettings': {
       const p = { remind_hour: num(val('setHour')), quiz_size: num(val('setQuiz')), notify: num(val('setNotify')),
         people: listOf(val('setPeople')).join(', '), categories: listOf(val('setCats')).join(', '),
-        fin_currency: val('setFinCur') || 'UZS', fin_rates: val('setRates') };
+        fin_currency: val('setFinCur') || 'UZS', fin_rates: val('setRates'), tx_remind: val('setTxRem'), quiet: num(val('setQuiet')) };
       const curChanged = p.fin_currency !== baseCur();
       S.user = Object.assign(S.user || {}, p); haptic('ok'); toast('✓ Saqlandi');
       if (curChanged && !DEMO) { saveLocal(); api('settings.save', p).then(() => load()).catch(err => { toast('⚠️ ' + err.message); load(); }); }
@@ -2714,6 +2867,7 @@ document.getElementById('app').addEventListener('click', e => {
     const p = new URLSearchParams(location.search).get('open') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
     if (p.indexOf('quiz_') === 0) startQuiz(p.slice(5));
     else if (p === 'reminders') { tab = 'reminders'; render(); }
+    else if (p === 'tx') { tab = 'finance'; render(); txForm(null, { type: 'expense' }); }
     let seen = false; try { seen = localStorage.getItem('onb14') === '1'; } catch (e) {}
     if (!seen && !(S.user && num(S.user.onboarded)) && !$('#ov')) onboarding(0);
     // Birinchi ochilishda bot eslatma yuborishi uchun ruxsat so'raymiz
