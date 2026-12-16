@@ -225,10 +225,20 @@ nav button.on{color:var(--text);font-weight:600}
 .cin button.mic.rec{background:var(--bad);color:#fff;animation:recp 1.2s infinite}
 @keyframes recp{50%{box-shadow:0 0 0 8px rgba(229,57,53,.2)}}
 .sheet .sbar{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:16px -16px calc(-20px - env(safe-area-inset-bottom));padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--sep);z-index:3}
-.sheet textarea.big{min-height:130px;resize:vertical}
+.sheet textarea.big{min-height:64px;max-height:130px;resize:none;overflow-y:auto}
+.miss{outline:2px solid var(--bad)!important;outline-offset:2px;border-radius:12px}
 .subs{margin:4px 0 6px}
 .sub-row{display:flex;align-items:flex-start;gap:8px;padding:2px 0}
 .sub-row .chk{margin-top:6px}
+.subs .sdue{display:none}
+.subs.cx .sdue{display:block;width:auto;height:30px;padding:2px 8px;margin:4px 0 6px;font-size:13px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--text)}
+.subs.cx .sdue.late{border-color:var(--bad);color:var(--bad)}
+.stg{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;cursor:pointer}
+.stg i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--hint);flex:none;display:grid;place-items:center;font-style:normal;font-size:10px;color:#fff}
+.stg.dn i{background:var(--ok);border-color:var(--ok)}
+.stg.dn span{text-decoration:line-through;color:var(--hint)}
+.stg em{font-style:normal;color:var(--hint);margin-left:auto;font-size:12px}
+.stg.late em{color:var(--bad)}
 .sub-row textarea{flex:1;min-width:0;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:none;padding:8px 2px;min-height:0;height:auto;font-size:15px;font-family:inherit;color:var(--text);resize:none;overflow:hidden;line-height:1.35;word-break:break-word}
 .sub-row.dn textarea{text-decoration:line-through;color:var(--hint)}
 .calhd{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -350,7 +360,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -657,7 +667,10 @@ function taskRow(t, showDate) {
   const tags = [];
   if (t.status === 'in_progress') tags.push('<span class="tag blue">Jarayonda</span>');
   if (num(t.postponed) && isOpen(t)) tags.push(`<span class="tag ${num(t.postponed) >= 3 ? 'red' : 'amber'}">↷ ${num(t.postponed)}×</span>`);
-  const sb = parseSubs(t.subtasks); if (sb.length) tags.push(`<span class="tag ${sb.every(z => z.d) ? 'blue' : ''}">✓ ${sb.filter(z => z.d).length}/${sb.length}</span>`);
+  const sb = parseSubs(t.subtasks), cx = sb.some(z => z.due), ns = cx && nextSub(t);
+  if (sb.length && !cx) tags.push(`<span class="tag ${sb.every(z => z.d) ? 'blue' : ''}">✓ ${sb.filter(z => z.d).length}/${sb.length}</span>`);
+  if (cx) tags.push(`<span class="tag ${ns && ns.due < today() ? 'red' : 'blue'}">Bosqich ${sb.filter(z => z.d).length}/${sb.length}${ns ? ' · keyingisi ' + human(ns.due) : ''}</span>`);
+  const stg = cx && isOpen(t) ? `<div class="stgs" style="margin-top:6px">${sb.map((z, i) => `<div class="stg ${z.d ? 'dn' : ''} ${z.due && z.due < today() && !z.d ? 'late' : ''}" data-act="subTick" data-id="${t.id}" data-i="${i}"><i>${z.d ? '✓' : ''}</i><span>${esc(z.t)}</span><em>${z.due ? human(z.due) : ''}</em></div>`).join('')}</div>` : '';
   if (t.status === 'open' && (t.start_date || t.start_time)) tags.push(`<span class="tag">▶ ${t.start_date && t.start_date !== today() ? human(t.start_date) + ' ' : ''}${esc(t.start_time || '')}</span>`);
   if (t.due_date && (showDate || isOverdue(t) || t.start_date)) tags.push(`<span class="tag ${isOverdue(t) ? 'red' : 'blue'}">${human(t.due_date)}${t.due_time ? ' ' + esc(t.due_time) : ''}</span>`);
   else if (t.due_time) tags.push(`<span class="tag">${esc(t.due_time)}</span>`);
@@ -667,7 +680,7 @@ function taskRow(t, showDate) {
   if (t.recur_id) tags.push('<span class="tag">takroriy</span>');
   return `<div class="item ${t.status === 'done' ? 'done' : ''}">
     <div class="chk ${t.status === 'done' ? 'on' : t.status === 'in_progress' ? 'prog' : ''}" data-act="toggleTask" data-id="${t.id}">${t.status === 'done' ? '✓' : t.status === 'in_progress' ? '•' : ''}</div>
-    <div class="grow" data-act="editTask" data-id="${t.id}"><div class="t">${esc(t.title)}</div>${tags.length ? '<div>' + tags.join('') + '</div>' : ''}</div>
+    <div class="grow" data-act="editTask" data-id="${t.id}"><div class="t">${esc(t.title)}</div>${tags.length ? '<div>' + tags.join('') + '</div>' : ''}${stg}</div>
     ${t.status === 'open' ? `<button class="btn sm sec" data-act="startTask" data-id="${t.id}" title="Boshlash">▶</button>` : ''}</div>`;
 }
 
@@ -761,7 +774,7 @@ function dayPlan(todays, overdue) {
 }
 function vTasks() {
   const t = today(), all = activeTasks();
-  const segs = [['all', 'Hammasi'], ['active', 'Faol'], ['progress', 'Jarayonda'], ['upcoming', 'Rejada'], ['done', 'Bajarilgan'], ['recur', 'Takroriy']];
+  const segs = [['all', 'Hammasi'], ['undone', 'Bajarilmaganlar'], ['overdue', 'Muddati o‘tgan'], ['active', 'Faol (bugungacha)'], ['progress', 'Jarayonda'], ['upcoming', 'Rejada'], ['done', 'Bajarilgan'], ['recur', 'Takroriy']];
   const ppl = peopleList(), openAll = all.filter(isOpen), cnt = p => openAll.filter(x => whoList(x).includes(p)).length;
   if (taskWho && !ppl.includes(taskWho)) taskWho = '';
   let h = `<div class="flt"><label><span>Holat</span><select id="fTaskSeg">${segs.map(([k, l]) => `<option value="${k}" ${taskSeg === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -783,6 +796,8 @@ function vTasks() {
   const visible = x => !x.recur_id || !isOpen(x) || firstRec[x.recur_id] === x || (x.due_date && x.due_date <= t);
   if (taskSeg === 'all') list = sortTasks(all.filter(x => isOpen(x) && visible(x))).concat(all.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 100));
   if (taskSeg === 'active') list = sortTasks(all.filter(x => isOpen(x) && (!x.due_date || x.due_date <= t || x.status === 'in_progress' || (x.start_date && x.start_date <= t)) && !(x.recur_id && x.due_date < t)));
+  if (taskSeg === 'undone') list = sortTasks(all.filter(x => isOpen(x) && visible(x)));
+  if (taskSeg === 'overdue') list = sortTasks(all.filter(x => isOverdue(x)));
   if (taskSeg === 'progress') list = sortTasks(all.filter(x => x.status === 'in_progress'));
   if (taskSeg === 'upcoming') list = sortTasks(all.filter(x => x.status === 'open' && x.due_date > t && !(x.start_date && x.start_date <= t)));
   if (taskSeg === 'done') list = all.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))).slice(0, 100);
@@ -973,13 +988,15 @@ const WD_FULL = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Sha
 function calItems(d) {
   const all = activeTasks();
   const L = all.filter(x => (x.due_date || x.start_date) === d).map(x => ({ t: x, time: x.start_date === d && x.start_time ? x.start_time : x.due_time || '' }));
+  all.filter(x => isOpen(x)).forEach(x => parseSubs(x.subtasks).forEach((z, i) => { if (z.due === d && !z.d) L.push({ s: z, t: x, si: i, time: '' }); }));
   (S.recurring || []).filter(r => num(r.active) === 1 && d >= today() && occursOn(r, d) && !all.some(x => x.recur_id === r.id && x.due_date === d))
     .forEach(r => L.push({ r, time: r.time || '' }));
   return L.sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')));
 }
-const calTitle = i => i.t ? i.t.title : i.r.title;
-const calCls = i => i.r ? 'vr' : i.t.status === 'done' ? 'dn' : isOverdue(i.t) ? 'od' : i.t.status === 'in_progress' ? 'ip' : '';
+const calTitle = i => i.s ? i.s.t : i.t ? i.t.title : i.r.title;
+const calCls = i => i.s ? (i.s.due < today() ? 'od' : 'ip') : i.r ? 'vr' : i.t.status === 'done' ? 'dn' : isOverdue(i.t) ? 'od' : i.t.status === 'in_progress' ? 'ip' : '';
 function calRow(i) {
+  if (i.s) return `<div class="calrow"><b class="ctime">—</b><div class="item grow"><div class="chk" data-act="subTick" data-id="${i.t.id}" data-i="${i.si}"></div><div class="grow" data-act="editTask" data-id="${i.t.id}" style="cursor:pointer"><div class="t">${esc(i.s.t)}</div><div class="muted">bosqich · ${esc(i.t.title)}</div></div></div></div>`;
   if (i.t) return `<div class="calrow"><b class="ctime">${esc(i.time || '—')}</b><div class="grow">${taskRow(i.t)}</div></div>`;
   return `<div class="calrow"><b class="ctime">${esc(i.time || '—')}</b><div class="item grow" data-act="editRecur" data-id="${i.r.id}" style="cursor:pointer"><div class="chk" style="border-style:dashed"></div><div class="grow"><div class="t">${esc(i.r.title)}</div><div class="muted">takroriy · ${recurText(i.r)}</div></div></div></div>`;
 }
@@ -1102,6 +1119,7 @@ function allReminders() {
   try {
     activeTasks().filter(x => isOpen(x) && x.due_date && x.due_date <= wk && !(x.recur_id && x.due_date < t)).forEach(x =>
       L.push({ sec: 'work', text: x.title, date: x.due_date, time: x.due_time || '', act: 'editTask', id: x.id, late: x.due_date < t }));
+    activeTasks().filter(isOpen).forEach(x => parseSubs(x.subtasks).forEach(z => { if (z.due && !z.d && z.due <= wk) L.push({ sec: 'work', text: z.t, date: z.due, time: '', act: 'editTask', id: x.id, sub: 'Bosqich · ' + x.title, late: z.due < t }); }));
     activeTasks().filter(x => x.status === 'open' && x.start_date && x.start_date >= t && x.start_date <= wk && (!x.due_date || x.due_date > wk)).forEach(x =>
       L.push({ sec: 'work', text: 'Boshlash: ' + x.title, date: x.start_date, time: x.start_time || '', act: 'editTask', id: x.id }));
     habitList('habit').filter(x => x.period !== 'weekly' && !habitDayDone(x, t)).forEach(x =>
@@ -1430,6 +1448,13 @@ function openSheet(html, onMount) {
     try { tg && tg.enableClosingConfirmation && tg.enableClosingConfirmation(); } catch (e) {}
   }
 }
+/** Forma ichida ogohlantirish oynasi */
+function warnBox(ov, title, html) {
+  const d = document.createElement('div'); d.className = 'leave';
+  d.innerHTML = `<div class="lbox"><b>${title}</b><div class="muted" style="margin-top:6px;line-height:1.6">${html}</div><div class="row"><button class="btn" data-lv="ok">Tushunarli</button></div></div>`;
+  d.onclick = e => { if (e.target === d || e.target.closest('[data-lv]')) d.remove(); };
+  ov.appendChild(d); haptic('err');
+}
 function formState(ov) {
   return [...ov.querySelectorAll('input,textarea,select')].filter(el => el.id !== 'chatIn').map(el => el.type === 'checkbox' ? el.checked : el.value).join('\u0001') + '|' +
     [...ov.querySelectorAll('.chips button.on,.seg button.on')].map(b => b.dataset.v || b.textContent).join(',');
@@ -1467,8 +1492,9 @@ function taskForm(task, rule, pre) {
   const editingInstance = task && task.recur_id;
   openSheet(`<h2>${task || rule ? 'Tahrirlash' : 'Yangi task'}<button class="icon-btn" data-close aria-label="Yopish">${ic('close')}</button></h2>
     <input id="fTitle" placeholder="Nima qilish kerak?" value="${esc(x.title)}">
-    <label class="f">Izoh</label><textarea id="fNotes" class="big" rows="5" placeholder="Ixtiyoriy: tafsilotlar, havolalar, eslatmalar">${esc(x.notes)}</textarea>
-    <label class="f">Kichik tasklar <span style="opacity:.7">(ixtiyoriy)</span> <b id="fSubCnt"></b></label><div class="subs" id="fSubs"></div><button type="button" class="subadd" id="fSubAdd">+ Kichik task qo‘shish</button>
+    <label class="f">Izoh</label> <textarea id="fNotes" class="big" rows="2" placeholder="Ixtiyoriy: tafsilotlar, havolalar, eslatmalar">${esc(x.notes)}</textarea>
+    <label class="f">Task turi</label><div class="seg" id="fKind"><button type="button" data-v="0" class="${isComplex(x) ? '' : 'on'}">Oddiy</button><button type="button" data-v="1" class="${isComplex(x) ? 'on' : ''}">Murakkab (bosqichli)</button></div>
+    <label class="f"><span id="fSubLbl">${isComplex(x) ? 'Bosqichlar — har biriga alohida muddat' : 'Kichik tasklar <span style="opacity:.7">(ixtiyoriy)</span>'}</span> <b id="fSubCnt"></b></label><div class="subs ${isComplex(x) ? 'cx' : ''}" id="fSubs"></div><button type="button" class="subadd" id="fSubAdd">+ ${isComplex(x) ? 'Bosqich' : 'Kichik task'} qo‘shish</button>
     ${S.ai ? `<div class="ai-row"><button type="button" class="btn sm ai" data-ai="task_desc">✨ AI: izoh yozish</button><button type="button" class="btn sm ai" data-ai="task_steps">✨ Qadamlarga bo'lish</button></div>` : ''}
     <label class="f">Kategoriya</label>${chipPicker('fCat', catList(), x.category || '', 'Yangi')}
     <label class="f">Kim bajaradi <span style="opacity:.7">(bir nechtasini tanlash mumkin)</span></label>${chipPicker('fWho', peopleList(), whoList(x), 'Odam qo‘shish')}
@@ -1495,10 +1521,12 @@ function taskForm(task, rule, pre) {
     // ---- kichik tasklar ----
     let subs = parseSubs(x.subtasks);
     const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+    const nt = ov.querySelector('#fNotes'), growN = () => { nt.style.height = 'auto'; nt.style.height = Math.min(130, Math.max(64, nt.scrollHeight + 2)) + 'px'; };
+    nt.addEventListener('input', growN); setTimeout(growN, 0);
     const subBox = ov.querySelector('#fSubs');
     const persistSubs = () => { if (!task || !task.id) return; const ex = S.tasks.find(t => t.id === task.id); const js = subsJson(subs); if (ex) ex.subtasks = js; render(); send('task.subs', { id: task.id, subtasks: js }); };
     const drawSubs = focusI => {
-      subBox.innerHTML = subs.map((z, i) => `<div class="sub-row ${z.d ? 'dn' : ''}"><button type="button" class="chk ${z.d ? 'on' : ''}" data-st="${i}" aria-label="Bajarildi">${z.d ? '✓' : ''}</button><textarea data-si="${i}" rows="1" placeholder="Kichik task">${esc(z.t)}</textarea><button type="button" class="sx" data-sx="${i}" aria-label="O‘chirish">${ic('close')}</button></div>`).join('');
+      subBox.innerHTML = subs.map((z, i) => `<div class="sub-row ${z.d ? 'dn' : ''}"><button type="button" class="chk ${z.d ? 'on' : ''}" data-st="${i}" aria-label="Bajarildi">${z.d ? '✓' : ''}</button><div class="grow"><textarea data-si="${i}" rows="1" placeholder="${subBox.classList.contains('cx') ? 'Bosqich' : 'Kichik task'}">${esc(z.t)}</textarea><input type="date" class="sdue ${z.due && z.due < today() && !z.d ? 'late' : ''}" data-sd="${i}" value="${esc(z.due || '')}" aria-label="Muddat"></div><button type="button" class="sx" data-sx="${i}" aria-label="O‘chirish">${ic('close')}</button></div>`).join('');
       const n = subs.filter(z => z.t.trim()).length, d = subs.filter(z => z.t.trim() && z.d).length;
       ov.querySelector('#fSubCnt').textContent = n ? d + '/' + n : '';
       subBox.querySelectorAll('textarea').forEach(grow);
@@ -1506,6 +1534,17 @@ function taskForm(task, rule, pre) {
     };
     drawSubs();
     ov.querySelector('#fSubAdd').onclick = () => { subs.push({ t: '', d: 0 }); drawSubs(subs.length - 1); };
+    subBox.addEventListener('change', e => { const i = e.target.dataset.sd; if (i !== undefined) { subs[num(i)].due = e.target.value; drawSubs(); persistSubs(); } });
+    ov.querySelectorAll('#fKind button').forEach(b => b.onclick = () => {
+      const cx = b.dataset.v === '1';
+      ov.querySelectorAll('#fKind button').forEach(z => z.classList.toggle('on', z === b));
+      subBox.classList.toggle('cx', cx);
+      ov.querySelector('#fSubLbl').innerHTML = cx ? 'Bosqichlar — har biriga alohida muddat' : 'Kichik tasklar <span style="opacity:.7">(ixtiyoriy)</span>';
+      ov.querySelector('#fSubAdd').textContent = '+ ' + (cx ? 'Bosqich' : 'Kichik task') + ' qo‘shish';
+      if (cx && !subs.length) { subs.push({ t: '', d: 0, due: '' }); }
+      if (!cx) subs.forEach(z => { z.due = ''; });
+      drawSubs(cx && subs.length === 1 && !subs[0].t ? 0 : undefined);
+    });
     subBox.addEventListener('input', e => { const i = e.target.dataset.si; if (i !== undefined) { subs[num(i)].t = e.target.value; grow(e.target); } });
     subBox.addEventListener('keydown', e => { const i = e.target.dataset.si; if (i !== undefined && e.key === 'Enter') { e.preventDefault(); subs.splice(num(i) + 1, 0, { t: '', d: 0 }); drawSubs(num(i) + 1); } });
     subBox.addEventListener('click', e => {
@@ -1546,7 +1585,10 @@ function taskForm(task, rule, pre) {
     const doSave = async () => {
       const title = val('fTitle'); if (!title) { ov.querySelector('#fTitle').focus(); return toast('Task nomini yozing'); }
       const base = { title, notes: val('fNotes'), category: getCat(), priority: num(val('fPri')), assignee: getWho() || ME, subtasks: subsJson(subs) };
-      const sd = val('fSDate'), dd = val('fDate');
+      const sd = val('fSDate');
+      let dd = val('fDate');
+      const lastStage = subs.filter(z => z.t.trim() && z.due).map(z => z.due).sort().pop();
+      if (!dd && lastStage) { dd = lastStage; const fd = ov.querySelector('#fDate'); if (fd) fd.value = dd; }
       if (sd && dd && (dd + (val('fTime') || '99')) < (sd + (val('fSTime') || '00'))) return toast('Tugash muddati boshlanishdan oldin bo‘lmasin');
       if (curFreq === 'none' || editingInstance) {
         if (rule) return toast('Takrorlashni o‘chirish uchun qoidani o‘chiring');
@@ -1594,8 +1636,11 @@ function taskForm(task, rule, pre) {
   });
 }
 
-function parseSubs(v) { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map(z => ({ t: String(z.t || ''), d: z.d ? 1 : 0 })) : []; } catch (e) { return []; } }
-function subsJson(a) { const r = (a || []).filter(z => String(z.t).trim()).map(z => ({ t: String(z.t).trim(), d: z.d ? 1 : 0 })); return r.length ? JSON.stringify(r) : ''; }
+function parseSubs(v) { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map(z => ({ t: String(z.t || ''), d: z.d ? 1 : 0, due: /^\d{4}-\d{2}-\d{2}$/.test(z.due || '') ? z.due : '' })) : []; } catch (e) { return []; } }
+function subsJson(a) { const r = (a || []).filter(z => String(z.t).trim()).map(z => Object.assign({ t: String(z.t).trim(), d: z.d ? 1 : 0 }, z.due ? { due: z.due } : {})); return r.length ? JSON.stringify(r) : ''; }
+/** Murakkab task: kamida bitta bosqichida alohida muddat bor */
+const isComplex = t => parseSubs(t.subtasks).some(z => z.due);
+const nextSub = t => parseSubs(t.subtasks).filter(z => z.due && !z.d).sort((a, b) => a.due.localeCompare(b.due))[0];
 /** AI so'rovi: tugma "o'ylanmoqda" holatiga o'tadi, natija yoki null qaytaradi. */
 async function aiRun(btn, payload) {
   if (DEMO) { toast('AI faqat Telegram ichida ishlaydi'); return null; }
@@ -2345,7 +2390,7 @@ function txForm(tx, pre) {
   const wl = activeWallets();
   if (!wl.length && !DEBT_T.includes(type)) { toast('Avval hamyon yarating'); return walletForm(null); }
   const lastW = localStorage.getItem('fin_last_wallet');
-  let wal = tx ? (x.wallet_id || '') : (pre.wallet_id !== undefined ? pre.wallet_id : (wl.some(w => w.id === lastW) ? lastW : (wl[0] || {}).id || ''));
+  let wal = tx ? (x.wallet_id || '') : (pre.wallet_id !== undefined ? pre.wallet_id : ''); // yangi yozuvda hamyon avtomatik tanlanmaydi
   let wal2 = x.to_wallet_id || pre.to_wallet_id || '';
   if (type === 'transfer' && wal2 && wal === wal2) wal = (wl.find(w => w.id !== wal2) || {}).id || '';
   let cat = x.category || pre.category || '', catTouched = !!(tx || pre.category), amtFromNote = false, amt2Touched = !!tx;
@@ -2364,7 +2409,7 @@ function txForm(tx, pre) {
     <div id="mCurBox"><label class="f">Valyuta</label><select id="mCurSel">${Object.keys(CUR).map(c => `<option ${c === (x.currency || pre.currency || baseCur()) ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
     <div id="mToBox"><label class="f">Qaysi hamyonga</label><div class="chips" id="mWal2"></div>
       <div id="mAmt2Box"><label class="f" id="mAmt2Lbl">Qabul qilinadigan summa</label><input id="mAmt2" inputmode="decimal" autocomplete="off" value="${x.to_amount ? fmtIn(num(x.to_amount)) : ''}"><div class="muted" id="mRate" style="font-size:12px"></div></div></div>
-    <div class="two"><div><label class="f">Sana</label><input type="date" id="mDate" value="${esc(x.date || pre.date || today())}"></div>
+    <div class="two"><div><label class="f">Sana</label><input type="date" id="mDate" value="${esc(x.date || pre.date || '')}"><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm sec" data-dq="0">Bugun</button><button type="button" class="btn sm sec" data-dq="-1">Kecha</button></div></div>
       <div id="mDueBox"><label class="f">Qaytarish muddati</label><input type="date" id="mDue" value="${esc(x.due_date || pre.due_date || '')}"></div></div>
     <div style="margin-top:16px"><button class="btn" id="mSave">Saqlash</button></div>
     ${tx ? '<div style="margin-top:8px"><button class="btn danger" id="mDel">O‘chirish</button></div>' : ''}`, ov => {
@@ -2416,7 +2461,7 @@ function txForm(tx, pre) {
       haptic(); sync(); onNote();
     };
     q('#mDebtBox').onclick = e => { const b = e.target.closest('button'); if (!b) return; type = b.dataset.v; haptic(); sync(); };
-    q('#mWal').onclick = e => { const b = e.target.closest('button'); if (!b) return; wal = b.dataset.v; amt2Touched = false; sync(); };
+    q('#mWal').onclick = e => { const b = e.target.closest('button'); if (!b) return; wal = b.dataset.v; amt2Touched = false; q('#mWal').classList.remove('miss'); sync(); };
     q('#mWal2').onclick = e => { const b = e.target.closest('button'); if (!b) return; wal2 = b.dataset.v; amt2Touched = false; sync(); };
     q('#mCurSel').onchange = sync;
     q('#mPpl').onclick = e => { const b = e.target.closest('button'); if (!b) return; q('#mPerson').value = b.dataset.v; haptic(); };
@@ -2470,9 +2515,16 @@ function txForm(tx, pre) {
     q('#mNote').oninput = onNote;
     q('#mNote').onblur = () => { const note = q('#mNote').value.trim(); if (!catTouched && !cat && S.ai && !DEMO && note.length >= 3) { clearTimeout(aiTimer); aiGuess(note); } };
     if (!tx) setTimeout(() => q(pre.amount ? '#mNote' : '#mAmt').focus(), 60);
+    ov.querySelectorAll('[data-dq]').forEach(b => b.onclick = () => { q('#mDate').value = addDays(today(), num(b.dataset.dq)); q('#mDate').classList.remove('miss'); haptic(); });
     q('#mSave').onclick = () => {
       const amount = parseAmt(q('#mAmt').value);
-      if (isAdj ? !amount : !(amount > 0)) return toast('Summani kiriting');
+      // majburiy maydonlar: summa, hamyon, sana
+      const miss = [];
+      if (isAdj ? !amount : !(amount > 0)) miss.push(['Summa', '#mAmt']);
+      if (!isAdj && !wal && (mode === 'expense' || mode === 'income' || mode === 'transfer')) miss.push([mode === 'transfer' ? 'Qaysi hamyondan' : 'Hamyon', '#mWal']);
+      if (mode === 'transfer' && !wal2) miss.push(['Qaysi hamyonga', '#mWal2']);
+      if (!q('#mDate').value) miss.push(['Sana', '#mDate']);
+      if (miss.length) { miss.forEach(([, sel]) => { const el = q(sel); if (el) el.classList.add('miss'); }); return warnBox(ov, 'To‘ldirilmagan maydonlar', miss.map(m => '• ' + m[0]).join('<br>')); }
       const note = q('#mNote').value.trim();
       if ((mode === 'expense' || mode === 'income') && !cat) { const g = guessCat(note, kind()); cat = g ? g.cat : ((fcatsOf(kind()).find(c => /^boshqa/i.test(c.name)) || {}).name || ''); }
       const o = { id: (tx && tx.id) || uid(), type, date: q('#mDate').value || today(), amount, wallet_id: wal, note, category: mode === 'expense' || mode === 'income' ? cat : '', person: '', due_date: '', to_wallet_id: '', to_amount: '' };
@@ -2906,6 +2958,7 @@ document.getElementById('app').addEventListener('click', e => {
     case 'onbAgain': onboarding(0); break;
     case 'workSeg': workSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'calMode': calMode = el.dataset.v; render(); break;
+    case 'subTick': { const tk = S.tasks.find(z => z.id === el.dataset.id); if (!tk) break; const sb = parseSubs(tk.subtasks), z = sb[num(el.dataset.i)]; if (!z) break; z.d = z.d ? 0 : 1; tk.subtasks = subsJson(sb); haptic(); render(); send('task.subs', { id: tk.id, subtasks: tk.subtasks }); break; }
     case 'calToday': calRef = today(); calSel = today(); render(); break;
     case 'calNav': { const k = num(el.dataset.v), p = parseD(calRef || today()); calRef = calMode === 'month' ? dstr(new Date(p.getFullYear(), p.getMonth() + k, 1)) : addDays(calRef || today(), 7 * k); calSel = calMode === 'month' ? (calSel && calSel.slice(0, 7) === calRef.slice(0, 7) ? calSel : calRef) : addDays(calSel || today(), 7 * k); render(); break; }
     case 'calDay': calSel = el.dataset.v; if (calMode === 'week') { render(); const c = document.getElementById('cd-' + calSel); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else render(); break;
