@@ -231,6 +231,35 @@ nav button.on{color:var(--text);font-weight:600}
 .sub-row .chk{margin-top:6px}
 .sub-row textarea{flex:1;min-width:0;border:0;border-bottom:1px solid var(--sep);border-radius:0;background:none;padding:8px 2px;min-height:0;height:auto;font-size:15px;font-family:inherit;color:var(--text);resize:none;overflow:hidden;line-height:1.35;word-break:break-word}
 .sub-row.dn textarea{text-decoration:line-through;color:var(--hint)}
+.calhd{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.calhd b{text-align:center;font-size:16px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.mwd{text-align:center;font-size:11px;color:var(--hint);padding:4px 0}
+.mday{min-height:64px;border-radius:8px;padding:3px 2px;display:flex;flex-direction:column;gap:2px;cursor:pointer;overflow:hidden}
+.mday .dn{font-size:12px;font-weight:600;text-align:center;width:22px;height:22px;line-height:22px;border-radius:11px;margin:0 auto}
+.mday.out{opacity:.4}
+.mday.td .dn{background:var(--link);color:#fff}
+.mday.sel{background:var(--bg2);outline:1.5px solid var(--text)}
+.cev{display:block;font-size:10px;line-height:14px;padding:0 3px;border-radius:4px;background:var(--soft);color:var(--link);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cev.dn{background:var(--bg2);color:var(--hint);text-decoration:line-through}
+.cev.od{background:rgba(229,72,77,.14);color:var(--bad)}
+.cev.ip{background:rgba(245,165,36,.18);color:#b7791f}
+.cev.vr{background:none;border:1px dashed var(--sep);color:var(--hint)}
+.cmore{font-size:10px;color:var(--hint);text-align:center}
+.wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 6px}
+.wstrip button{background:var(--card);border:0;border-radius:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;color:var(--text);font-family:inherit;cursor:pointer}
+.wstrip span{font-size:11px;color:var(--hint)}
+.wstrip b{font-size:16px}
+.wstrip i{font-style:normal;color:var(--link);height:12px;line-height:10px;letter-spacing:1px}
+.wstrip button.td b{color:var(--link)}
+.wstrip button.sel{background:var(--text)}
+.wstrip button.sel b,.wstrip button.sel span,.wstrip button.sel i{color:var(--bg)}
+.calrow{display:flex;gap:8px;align-items:flex-start}
+.calrow .ctime{width:40px;flex:none;font-size:13px;padding-top:14px;font-variant-numeric:tabular-nums;color:var(--hint)}
+.calrow+.calrow .item{border-top:1px solid var(--sep)}
+.calrow .item{border-bottom:0}
+.cal-today{outline:1.5px solid var(--link)}
+@media (min-width:700px){ .mday{min-height:90px} .cev{font-size:11px;line-height:16px} }
 .tl{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--sep)}
 .tl:last-of-type{border-bottom:0}
 .tl b{font-variant-numeric:tabular-nums;width:44px;flex:none}
@@ -321,7 +350,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -720,12 +749,12 @@ function dayPlan(todays, overdue) {
   (S.reminders || []).filter(r => !num(r.done) && r.date === t && r.time).forEach(r => ev.push([r.time, r.text, 'eslatma']));
   ev.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const untimed = open.filter(x => !ev.some(e => e[3] === x.id)).length;
-  const load = open.length + overdue.length;
+  const load = todays.length + overdue.length, doneN = todays.length - open.length;
   const lv = load >= 9 ? ['Juda band', 'var(--bad)', 100] : load >= 6 ? ['Band', 'var(--warn)', 75] : load >= 3 ? ["O'rtacha", 'var(--link)', 50] : ['Yengil', 'var(--ok)', 25];
   const now = new Date(), nowS = pad(now.getHours()) + ':' + pad(now.getMinutes());
   const next = ev.find(e => e[0] >= nowS);
   return `<div class="card"><h3>Kun tartibi <span class="muted">${ev.length} vaqtli · ${untimed} vaqtsiz</span></h3>
-    <div class="row" style="margin-bottom:8px"><span class="grow">Bandlik: <b style="color:${lv[1]}">${lv[0]}</b> <span class="muted">· ${open.length} ta ish${overdue.length ? ` + ${overdue.length} kechikkan` : ''}</span></span></div>
+    <div class="row" style="margin-bottom:8px"><span class="grow">Bandlik: <b style="color:${lv[1]}">${lv[0]}</b> <span class="muted">· bugun ${todays.length} ta ish${overdue.length ? ` + ${overdue.length} kechikkan` : ''}</span></span><span class="muted">${doneN} bajarildi · <b style="color:var(--text)">${open.length + overdue.length} qoldi</b></span></div>
     <div class="bar" style="margin-bottom:10px"><i style="width:${lv[2]}%;background:${lv[1]}"></i></div>
     ${ev.length ? ev.map(e => `<div class="tl ${next === e ? 'nx' : e[0] < nowS ? 'past' : ''}"><b>${esc(e[0])}</b><span class="grow">${esc(e[1])}</span><span class="muted">${e[2]}</span></div>`).join('') : '<div class="muted">Bugun vaqt belgilangan ish yo‘q. Taskga boshlanish yoki tugash vaqtini qo‘ysangiz shu yerda soat bo‘yicha chiqadi.</div>'}
     ${ev.length && ev[0][0] ? `<div class="muted" style="margin-top:8px">Birinchisi ${esc(ev[0][0])}, oxirgisi ${esc(ev[ev.length - 1][0])}${next ? ` · keyingisi: ${esc(next[0])}` : ''}</div>` : ''}</div>`;
@@ -932,9 +961,63 @@ function tabBar(act, cur, list, max) {
 const segBar = (act, cur, list) => `<div class="seg tabs">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 
 function vWork() {
-  const body = ({ today: vToday, tasks: vTasks, habits: vHabits, stats: () => vStats('work') })[workSeg] || vToday;
-  return segBar('workSeg', workSeg, [['today', 'Bugun'], ['tasks', 'Tasklar'], ['habits', 'Odatlar'], ['stats', 'Statistika']]) + body();
+  const body = ({ today: vToday, tasks: vTasks, cal: vCal, habits: vHabits, stats: () => vStats('work') })[workSeg] || vToday;
+  return tabBar('workSeg', workSeg, [['today', 'Bugun'], ['tasks', 'Tasklar'], ['cal', 'Kalendar'], ['habits', 'Odatlar'], ['stats', 'Statistika']], 5) + body();
 }
+
+/* ===================== KALENDAR (hafta / oy) ===================== */
+let calMode = 'week', calRef = '', calSel = '';
+const MONTHS_FULL = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+const WD_FULL = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+/** Kun uchun tasklar + takroriy qoidalardan kelajak nusxalar (hali yaratilmagan) */
+function calItems(d) {
+  const all = activeTasks();
+  const L = all.filter(x => (x.due_date || x.start_date) === d).map(x => ({ t: x, time: x.start_date === d && x.start_time ? x.start_time : x.due_time || '' }));
+  (S.recurring || []).filter(r => num(r.active) === 1 && d >= today() && occursOn(r, d) && !all.some(x => x.recur_id === r.id && x.due_date === d))
+    .forEach(r => L.push({ r, time: r.time || '' }));
+  return L.sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99')));
+}
+const calTitle = i => i.t ? i.t.title : i.r.title;
+const calCls = i => i.r ? 'vr' : i.t.status === 'done' ? 'dn' : isOverdue(i.t) ? 'od' : i.t.status === 'in_progress' ? 'ip' : '';
+function calRow(i) {
+  if (i.t) return `<div class="calrow"><b class="ctime">${esc(i.time || '—')}</b><div class="grow">${taskRow(i.t)}</div></div>`;
+  return `<div class="calrow"><b class="ctime">${esc(i.time || '—')}</b><div class="item grow" data-act="editRecur" data-id="${i.r.id}" style="cursor:pointer"><div class="chk" style="border-style:dashed"></div><div class="grow"><div class="t">${esc(i.r.title)}</div><div class="muted">takroriy · ${recurText(i.r)}</div></div></div></div>`;
+}
+function vCal() {
+  const t = today();
+  if (!calRef) calRef = t;
+  if (!calSel) calSel = t;
+  let h = `<div class="calhd"><button class="iconb" data-act="calNav" data-v="-1" aria-label="Oldingi"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>`;
+  if (calMode === 'month') {
+    const p = parseD(calRef), y = p.getFullYear(), m = p.getMonth();
+    h += `<b class="grow">${MONTHS_FULL[m]} ${y}</b>`;
+    h += `<button class="iconb" data-act="calNav" data-v="1" aria-label="Keyingi"><svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>`;
+    h += calSwitch();
+    const first = new Date(y, m, 1), start = addDays(dstr(first), -((first.getDay() + 6) % 7));
+    const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(y, m + 1, 0).getDate()) / 7);
+    h += `<div class="card" style="padding:8px"><div class="mgrid">${WD.map(w => `<div class="mwd">${w}</div>`).join('')}`;
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(start, i), its = calItems(d), dd = parseD(d);
+      h += `<div class="mday ${dd.getMonth() !== m ? 'out' : ''} ${d === t ? 'td' : ''} ${d === calSel ? 'sel' : ''}" data-act="calDay" data-v="${d}"><span class="dn">${dd.getDate()}</span>
+        ${its.slice(0, 2).map(x => `<span class="cev ${calCls(x)}">${esc(calTitle(x))}</span>`).join('')}${its.length > 2 ? `<span class="cmore">+${its.length - 2}</span>` : ''}</div>`;
+    }
+    h += '</div></div>';
+    const its = calItems(calSel), sp = parseD(calSel);
+    h += `<div class="card"><h3>${sp.getDate()}-${MONTHS[sp.getMonth()]}, ${WD_FULL[(sp.getDay() + 6) % 7]} <button class="btn sm sec" data-act="calAdd" data-v="${calSel}">+ Task</button></h3>${its.length ? its.map(calRow).join('') : '<div class="empty">Bu kunga task yo‘q</div>'}</div>`;
+    return h;
+  }
+  const mon = mondayOf(calRef), sun = addDays(mon, 6), pm = parseD(mon), ps = parseD(sun);
+  h += `<b class="grow">${pm.getDate()}${pm.getMonth() !== ps.getMonth() ? '-' + MONTHS[pm.getMonth()] : ''} – ${ps.getDate()}-${MONTHS[ps.getMonth()]}</b>`;
+  h += `<button class="iconb" data-act="calNav" data-v="1" aria-label="Keyingi"><svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>`;
+  h += calSwitch();
+  h += `<div class="wstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(mon, i), n = calItems(d).length; return `<button class="${d === t ? 'td' : ''} ${d === calSel ? 'sel' : ''}" data-act="calDay" data-v="${d}"><span>${WD[i]}</span><b>${parseD(d).getDate()}</b><i>${n ? '•'.repeat(Math.min(3, n)) : ''}</i></button>`; }).join('')}</div>`;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i), its = calItems(d), dp = parseD(d);
+    h += `<div class="card ${d === t ? 'cal-today' : ''}" id="cd-${d}"><h3><span>${WD_FULL[i]}, ${dp.getDate()}-${MONTHS[dp.getMonth()]}${d === t ? ' <span class="tag blue">Bugun</span>' : ''}</span><button class="btn sm sec" data-act="calAdd" data-v="${d}">+</button></h3>${its.length ? its.map(calRow).join('') : '<div class="muted">Bo‘sh</div>'}</div>`;
+  }
+  return h;
+}
+const calSwitch = () => `<div class="row" style="gap:8px;margin:0 0 8px"><div class="seg" style="margin:0;flex:1">${[['week', 'Hafta'], ['month', 'Oy']].map(([k, l]) => `<button class="${calMode === k ? 'on' : ''}" data-act="calMode" data-v="${k}">${l}</button>`).join('')}</div><button class="btn sm sec" data-act="calToday">Bugun</button></div>`;
 
 const CARD_KINDS = { word: "So'z", phrase: 'Ibora', proverb: 'Maqol', term: "Ta'rif" };
 const cardKind = c => CARD_KINDS[c.kind] ? c.kind : 'word';
@@ -985,7 +1068,7 @@ function vHome() {
   if (activeWallets().length && localStorage.getItem('home_bal') !== 'hide') {
     const F = finCalc(), mtx = S.ftx.filter(x => inR(x, perRange('month'))), inc = sumBy(mtx, 'income'), exp = sumBy(mtx, 'expense');
     h += `<div class="rlink" data-act="goTab" data-v="finance" style="padding:10px 4px 2px"><div class="grow"><div class="row"><span class="muted grow">Jami balans</span><button class="aix" data-act="fnHide" aria-label="${hideBal ? 'Ko‘rsatish' : 'Yashirish'}" style="background:none;border:0;color:var(--hint);padding:2px 4px;cursor:pointer">${ic(hideBal ? 'eyeoff' : 'eye')}</button></div><div style="font-size:32px;font-weight:700;letter-spacing:-.6px;line-height:1.2">${bal(totalBalance(F))}</div>
-      <div style="font-size:14px;margin-top:4px"><span class="pos" style="font-weight:600">${sh('+', inc)}</span> &nbsp; <span class="neg" style="font-weight:600">${sh('−', exp)}</span> &nbsp; <span class="muted">${MONTHS[new Date().getMonth()]}</span></div></div></div>`;
+      <div style="font-size:14px;margin-top:4px"><span class="pos" style="font-weight:600">${shH('+', inc)}</span> &nbsp; <span class="neg" style="font-weight:600">${shH('−', exp)}</span> &nbsp; <span class="muted">${MONTHS[new Date().getMonth()]}</span></div></div></div>`;
   }
   h += `<div class="qa"><button data-act="qTx" data-type="expense">${ic('minus')}Xarajat</button><button data-act="qTx" data-type="income">${ic('plus')}Daromad</button><button data-act="qTx" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="qTask">${ic('task')}Yangi task</button></div>`;
   const pct = todays.length ? Math.round(done / todays.length * 100) : 0;
@@ -1377,8 +1460,8 @@ function closeSheet() {
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
 
 /* ---- Task / Recurring form ---- */
-function taskForm(task, rule) {
-  const isRule = !!rule, x = rule || task || {};
+function taskForm(task, rule, pre) {
+  const isRule = !!rule, x = rule || task || pre || {};
   const freq = isRule ? x.freq : 'none';
   const wds = String(x.weekdays || '').split(',').filter(Boolean).map(Number);
   const editingInstance = task && task.recur_id;
@@ -1820,6 +1903,7 @@ function money(v, c, sign) {
 const bal = (v, c) => hideBal ? '••• ' + (CUR[c || baseCur()] || c) : money(v, c);
 const fmtIn = v => (v < 0 ? '-' : '') + fmtN(v, decOf(v, 'X'));
 const sh = (sign, v) => Math.abs(v) < 0.5 ? '0' : sign + short(v);
+const shH = (sign, v) => hideBal ? '•••' : sh(sign, v);
 /** Uzoq sanalarga yil qo'shadi */
 const humanY = d => { const h = human(d); return /^\d/.test(h) && d.slice(0, 4) !== today().slice(0, 4) ? h + ' ' + d.slice(0, 4) : h; };
 function short(v) {
@@ -2066,7 +2150,7 @@ function fHome(F) {
   const t = today(), tot = totalBalance(F), mtx = S.ftx.filter(x => inR(x, perRange('month')));
   const inc = sumBy(mtx, 'income'), exp = sumBy(mtx, 'expense'), wl = activeWallets();
   let h = `<div class="card fbal"><div class="row"><div class="grow"><div class="muted">Jami balans</div><div class="big">${bal(tot)}</div></div><button class="icon-btn" data-act="fnHide" title="Yashirish">${ic(hideBal ? 'eyeoff' : 'eye')}</button></div>
-    <div class="row" style="gap:8px;margin-top:10px"><div class="kpi grow"><span>Oy daromadi</span><b class="pos" style="font-size:17px">${sh('+', inc)}</b></div><div class="kpi grow"><span>Oy xarajati</span><b class="neg" style="font-size:17px">${sh('−', exp)}</b></div><div class="kpi grow"><span>Sof</span><b style="font-size:17px">${short(inc - exp)}</b></div></div></div>`;
+    <div class="row" style="gap:8px;margin-top:10px"><div class="kpi grow"><span>Oy daromadi</span><b class="pos" style="font-size:17px">${shH('+', inc)}</b></div><div class="kpi grow"><span>Oy xarajati</span><b class="neg" style="font-size:17px">${shH('−', exp)}</b></div><div class="kpi grow"><span>Sof</span><b style="font-size:17px">${hideBal ? '•••' : short(inc - exp)}</b></div></div></div>`;
   h += `<div class="qa"><button data-act="fnNew" data-type="expense">${ic('minus')}Xarajat</button><button data-act="fnNew" data-type="income">${ic('plus')}Daromad</button><button data-act="fnNew" data-type="transfer">${ic('swap')}O'tkazma</button><button data-act="fnNew" data-type="lend">${ic('debt')}Qarz</button></div>`;
   h += `<div class="card"><h3>Hamyonlar <button class="btn sm sec" data-act="fnSeg" data-v="wallets">Hammasi</button></h3><div class="wl">${wl.map(w => `<div class="wcard" data-act="fnWallet" data-id="${w.id}"><div class="wi">${esc(w.icon || '👛')}</div><span>${esc(w.name)}</span><b class="${(F.wb[w.id] || 0) < 0 ? 'neg' : ''}">${bal(F.wb[w.id] || 0, w.currency)}</b></div>`).join('') || '<div class="empty">Hamyon yo‘q</div>'}</div></div>`;
   const bs = activeBudgets().map(b => [b, budgetStat(b).pct]).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -2764,6 +2848,7 @@ document.getElementById('aiBtn').addEventListener('click', () => { haptic(); hel
 document.getElementById('fab').addEventListener('click', () => {
   haptic();
   if (tab === 'work' && workSeg === 'habits') return habitForm(null, 'habit');
+  if (tab === 'work' && workSeg === 'cal') return taskForm(null, null, { due_date: calSel || today() });
   if (tab === 'work' && workSeg === 'tasks' && taskSeg === 'recur') return taskForm(null, { freq: 'daily', interval: 1, active: 1 });
   if (tab === 'finance') return finFab();
   if (tab === 'words') return cardForm(null);
@@ -2820,6 +2905,11 @@ document.getElementById('app').addEventListener('click', e => {
     case 'taskSeg': taskSeg = el.dataset.v; render(); break;
     case 'onbAgain': onboarding(0); break;
     case 'workSeg': workSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
+    case 'calMode': calMode = el.dataset.v; render(); break;
+    case 'calToday': calRef = today(); calSel = today(); render(); break;
+    case 'calNav': { const k = num(el.dataset.v), p = parseD(calRef || today()); calRef = calMode === 'month' ? dstr(new Date(p.getFullYear(), p.getMonth() + k, 1)) : addDays(calRef || today(), 7 * k); calSel = calMode === 'month' ? (calSel && calSel.slice(0, 7) === calRef.slice(0, 7) ? calSel : calRef) : addDays(calSel || today(), 7 * k); render(); break; }
+    case 'calDay': calSel = el.dataset.v; if (calMode === 'week') { render(); const c = document.getElementById('cd-' + calSel); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else render(); break;
+    case 'calAdd': taskForm(null, null, { due_date: el.dataset.v }); break;
     case 'cardSeg': cardSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'remFilter': remFilter = el.dataset.v; render(); break;
     case 'goTab': tab = el.dataset.v; render(); window.scrollTo(0, 0); break;
