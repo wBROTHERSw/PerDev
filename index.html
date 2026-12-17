@@ -264,6 +264,43 @@ nav button.on{color:var(--text);font-weight:600}
 .wstrip button.td b{color:var(--link)}
 .wstrip button.sel{background:var(--text)}
 .wstrip button.sel b,.wstrip button.sel span,.wstrip button.sel i{color:var(--bg)}
+.gcal{background:var(--card);border-radius:var(--r);overflow:hidden;margin:0 0 10px}
+.ghead,.gall,.tcols{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr))}
+.ghead{border-bottom:1px solid var(--sep)}
+.gtz{font-size:9px;color:var(--hint);display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.gday{display:flex;flex-direction:column;align-items:center;padding:6px 0 4px;cursor:pointer}
+.gday span{font-size:10px;color:var(--hint);text-transform:uppercase}
+.gday b{font-size:18px;font-weight:500;width:32px;height:32px;line-height:32px;text-align:center;border-radius:16px;margin-top:2px}
+.gday.td b{background:var(--link);color:#fff}
+.gday.td span{color:var(--link)}
+.gday.sel:not(.td) b{background:var(--bg2)}
+.gall{border-bottom:1px solid var(--sep);min-height:8px}
+.gallc{border-left:1px solid var(--sep);padding:2px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.gchip{font-size:10px;line-height:15px;padding:0 4px;border-radius:4px;background:var(--link);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.gchip.dn{background:var(--bg2);color:var(--hint);text-decoration:line-through}
+.gchip.od{background:var(--bad)}
+.gchip.ip{background:#d18b00}
+.gchip.vr{background:none;border:1px dashed var(--sep);color:var(--hint)}
+.gmore{font-size:10px;color:var(--hint);text-align:center;cursor:pointer}
+.tgrid{height:min(62vh,560px);overflow-y:auto;position:relative}
+.thours div{position:relative;font-size:9px;color:var(--hint);text-align:right;padding-right:4px}
+.thours span{position:relative;top:-6px}
+.tcol{position:relative;border-left:1px solid var(--sep);min-width:0}
+.tcol.td{background:rgba(36,129,204,.05)}
+.tslot{border-top:1px solid var(--sep);cursor:pointer}
+.tslot:hover{background:var(--bg2)}
+.tev{position:absolute;border-radius:6px;background:var(--link);color:#fff;padding:2px 4px;overflow:hidden;font-size:10px;line-height:13px;cursor:pointer;box-shadow:0 0 0 1px var(--card);z-index:1}
+.tev b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tev span{opacity:.85}
+.tev.dn{background:var(--bg2);color:var(--hint);text-decoration:line-through}
+.tev.od{background:var(--bad)}
+.tev.ip{background:#d18b00}
+.tev.vr{background:var(--soft);color:var(--link);border:1px dashed var(--link)}
+.tnow{position:absolute;left:-1px;right:0;height:2px;background:#ea4335;z-index:2;pointer-events:none}
+.tnow::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:5px;background:#ea4335}
+.mday{border-top:1px solid var(--sep);border-radius:0}
+.cev em{font-style:normal;opacity:.8}
+@media (min-width:700px){ .ghead,.gall,.tcols{grid-template-columns:52px repeat(7,minmax(0,1fr))} .gchip,.tev{font-size:11px;line-height:15px} .gday b{font-size:22px;width:40px;height:40px;line-height:40px;border-radius:20px} }
 .calrow{display:flex;gap:8px;align-items:flex-start}
 .calrow .ctime{width:40px;flex:none;font-size:13px;padding-top:14px;font-variant-numeric:tabular-nums;color:var(--hint)}
 .calrow+.calrow .item{border-top:1px solid var(--sep)}
@@ -360,7 +397,7 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
@@ -1016,7 +1053,7 @@ function vCal() {
     for (let i = 0; i < weeks * 7; i++) {
       const d = addDays(start, i), its = calItems(d), dd = parseD(d);
       h += `<div class="mday ${dd.getMonth() !== m ? 'out' : ''} ${d === t ? 'td' : ''} ${d === calSel ? 'sel' : ''}" data-act="calDay" data-v="${d}"><span class="dn">${dd.getDate()}</span>
-        ${its.slice(0, 2).map(x => `<span class="cev ${calCls(x)}">${esc(calTitle(x))}</span>`).join('')}${its.length > 2 ? `<span class="cmore">+${its.length - 2}</span>` : ''}</div>`;
+        ${its.slice(0, 3).map(x => `<span class="cev ${calCls(x)}">${x.time ? `<em>${esc(x.time)}</em> ` : ''}${esc(calTitle(x))}</span>`).join('')}${its.length > 3 ? `<span class="cmore">yana ${its.length - 3}</span>` : ''}</div>`;
     }
     h += '</div></div>';
     const its = calItems(calSel), sp = parseD(calSel);
@@ -1027,12 +1064,50 @@ function vCal() {
   h += `<b class="grow">${pm.getDate()}${pm.getMonth() !== ps.getMonth() ? '-' + MONTHS[pm.getMonth()] : ''} – ${ps.getDate()}-${MONTHS[ps.getMonth()]}</b>`;
   h += `<button class="iconb" data-act="calNav" data-v="1" aria-label="Keyingi"><svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>`;
   h += calSwitch();
-  h += `<div class="wstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(mon, i), n = calItems(d).length; return `<button class="${d === t ? 'td' : ''} ${d === calSel ? 'sel' : ''}" data-act="calDay" data-v="${d}"><span>${WD[i]}</span><b>${parseD(d).getDate()}</b><i>${n ? '•'.repeat(Math.min(3, n)) : ''}</i></button>`; }).join('')}</div>`;
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i), its = calItems(d), dp = parseD(d);
-    h += `<div class="card ${d === t ? 'cal-today' : ''}" id="cd-${d}"><h3><span>${WD_FULL[i]}, ${dp.getDate()}-${MONTHS[dp.getMonth()]}${d === t ? ' <span class="tag blue">Bugun</span>' : ''}</span><button class="btn sm sec" data-act="calAdd" data-v="${d}">+</button></h3>${its.length ? its.map(calRow).join('') : '<div class="muted">Bo‘sh</div>'}</div>`;
-  }
+  h += weekGrid(mon, t);
+  const its = calItems(calSel), sp = parseD(calSel);
+  h += `<div class="card"><h3>${sp.getDate()}-${MONTHS[sp.getMonth()]}, ${WD_FULL[(sp.getDay() + 6) % 7]} <button class="btn sm sec" data-act="calAdd" data-v="${calSel}">+ Task</button></h3>${its.length ? its.map(calRow).join('') : '<div class="empty">Bu kunga task yo‘q</div>'}</div>`;
+  setTimeout(() => { const g = document.querySelector('.tgrid'); if (g && !g.dataset.sc) { g.dataset.sc = 1; const hr = calSel === t ? Math.max(0, new Date().getHours() - 2) : 7; g.scrollTop = hr * HOUR_PX; } }, 0);
   return h;
+}
+/* Google Calendar uslubidagi haftalik soat to'ri */
+const HOUR_PX = 48;
+const toMin = s => { const p = String(s || '').split(':'); return num(p[0]) * 60 + num(p[1]); };
+function dayEvents(d) {
+  const timed = [], allday = [];
+  calItems(d).forEach(i => {
+    let st = '', en = '';
+    if (i.t && !i.s) {
+      const x = i.t;
+      if (x.start_date === d && x.start_time) { st = x.start_time; if (x.due_date === d && x.due_time && x.due_time > st) en = x.due_time; }
+      else if (x.due_date === d && x.due_time) st = x.due_time;
+    } else if (i.r && i.r.time) st = i.r.time;
+    if (!st) { allday.push(i); return; }
+    const a = toMin(st), b = en ? toMin(en) : a + 60;
+    timed.push({ i, a, b: Math.max(b, a + 30), st });
+  });
+  timed.sort((x, y) => x.a - y.a || y.b - x.b);
+  const lanes = [];
+  timed.forEach(e => { let k = lanes.findIndex(end => end <= e.a); if (k === -1) { k = lanes.length; lanes.push(0); } lanes[k] = e.b; e.k = k; });
+  timed.forEach(e => { e.n = Math.max(1, ...timed.filter(o => o.a < e.b && o.b > e.a).map(o => o.k + 1)); });
+  return { timed, allday };
+}
+function weekGrid(mon, t) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(mon, k)), ev = days.map(dayEvents);
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  let h = `<div class="gcal"><div class="ghead"><div class="gtz">GMT+5</div>${days.map((d, k) => `<div class="gday ${d === t ? 'td' : ''} ${d === calSel ? 'sel' : ''}" data-act="calDay" data-v="${d}"><span>${WD[k]}</span><b>${parseD(d).getDate()}</b></div>`).join('')}</div>`;
+  h += `<div class="gall"><div class="gtz"></div>${ev.map((e, k) => `<div class="gallc">${e.allday.slice(0, 2).map(i => `<div class="gchip ${calCls(i)}" ${i.r ? `data-act="editRecur" data-id="${i.r.id}"` : `data-act="editTask" data-id="${i.t.id}"`}>${esc(calTitle(i))}</div>`).join('')}${e.allday.length > 2 ? `<div class="gmore" data-act="calDay" data-v="${days[k]}">+${e.allday.length - 2}</div>` : ''}</div>`).join('')}</div>`;
+  h += `<div class="tgrid"><div class="tcols"><div class="thours">${Array.from({ length: 24 }, (_, hr) => `<div style="height:${HOUR_PX}px"><span>${hr ? pad(hr) + ':00' : ''}</span></div>`).join('')}</div>`;
+  days.forEach((d, k) => {
+    h += `<div class="tcol ${d === t ? 'td' : ''}">${Array.from({ length: 24 }, (_, hr) => `<div class="tslot" style="height:${HOUR_PX}px" data-act="calSlot" data-v="${d}" data-h="${hr}"></div>`).join('')}`;
+    ev[k].timed.forEach(e => {
+      const top = e.a / 60 * HOUR_PX, ht = Math.max(18, (e.b - e.a) / 60 * HOUR_PX - 2), w = 100 / e.n;
+      h += `<div class="tev ${calCls(e.i)}" style="top:${top}px;height:${ht}px;left:calc(${e.k * w}% + 1px);width:calc(${w}% - 3px)" ${e.i.r ? `data-act="editRecur" data-id="${e.i.r.id}"` : `data-act="editTask" data-id="${e.i.t.id}"`}><b>${esc(calTitle(e.i))}</b><span>${esc(e.st)}</span></div>`;
+    });
+    if (d === t) h += `<div class="tnow" style="top:${nowMin / 60 * HOUR_PX}px"></div>`;
+    h += '</div>';
+  });
+  return h + '</div></div></div>';
 }
 const calSwitch = () => `<div class="row" style="gap:8px;margin:0 0 8px"><div class="seg" style="margin:0;flex:1">${[['week', 'Hafta'], ['month', 'Oy']].map(([k, l]) => `<button class="${calMode === k ? 'on' : ''}" data-act="calMode" data-v="${k}">${l}</button>`).join('')}</div><button class="btn sm sec" data-act="calToday">Bugun</button></div>`;
 
@@ -2004,7 +2079,10 @@ const activeWallets = () => S.wallets.filter(w => num(w.archived) !== 1).sort(by
 const walletBy = id => S.wallets.find(w => w.id === id);
 const fcatsOf = kind => S.fcats.filter(c => num(c.archived) !== 1 && (c.kind || 'expense') === kind).sort(bySort);
 const catIcon = name => (S.fcats.find(c => c.name === name) || {}).icon || '📦';
-const inTotal = w => String(w.in_total) !== '0';
+/** Hamyon jami balansga qo'shiladimi. Server eski bo'lsa (ustun yo'q) — telefondagi tanlov ishlatiladi */
+const walEx = () => { try { return JSON.parse(localStorage.getItem('wal_ex') || '{}'); } catch (e) { return {}; } };
+const inTotal = w => { const v = String(w.in_total == null ? '' : w.in_total); if (v === '0') return false; if (v === '1') return true; return walEx()[w.id] !== 0; };
+function setInTotal(w, v) { w.in_total = v; const m = walEx(); m[w.id] = v; localStorage.setItem('wal_ex', JSON.stringify(m)); }
 const totalBalance = F => activeWallets().filter(inTotal).reduce((s, w) => s + toBase(F.wb[w.id] || 0, w.currency), 0);
 const txB = t => toBase(num(t.amount), t.currency);
 const sumBy = (list, type) => list.filter(t => t.type === type).reduce((s, t) => s + txB(t), 0);
@@ -2591,11 +2669,11 @@ function walletForm(w) {
       const name = q('#wName').value.trim(); if (!name) return toast('Nomini yozing');
       if (!w) {
         const o = { id: uid(), name, icon: q('#wIcon').value.trim() || '👛', currency: q('#wCur').value, initial: parseAmt(q('#wInit').value), archived: 0, sort: S.wallets.length, created_at: nowStr(), in_total: num(totV()) };
-        S.wallets.push(o); closeSheet(); render(); haptic('ok'); send('fin.wallet.save', o); return;
+        setInTotal(o, o.in_total); S.wallets.push(o); closeSheet(); render(); haptic('ok'); send('fin.wallet.save', o); return;
       }
       const o = { id: w.id, name, icon: q('#wIcon').value.trim() || '👛', in_total: num(totV()) };
       if (!used) o.currency = q('#wCur').value;
-      Object.assign(w, o); send('fin.wallet.save', o);
+      Object.assign(w, o); setInTotal(w, o.in_total); send('fin.wallet.save', o);
       const nb = parseAmt(q('#wBal').value), diff = Math.round((nb - cur) * 100) / 100;
       if (q('#wBal').value.trim() !== fmtIn(cur) && Math.abs(diff) >= 0.01) {
         const t = { id: uid(), type: 'adjust', date: today(), amount: diff, wallet_id: w.id, currency: w.currency, note: 'Balans tuzatish', category: '', person: '', due_date: '', to_wallet_id: '', to_amount: '', created_at: nowStr() };
@@ -2963,6 +3041,7 @@ document.getElementById('app').addEventListener('click', e => {
     case 'calNav': { const k = num(el.dataset.v), p = parseD(calRef || today()); calRef = calMode === 'month' ? dstr(new Date(p.getFullYear(), p.getMonth() + k, 1)) : addDays(calRef || today(), 7 * k); calSel = calMode === 'month' ? (calSel && calSel.slice(0, 7) === calRef.slice(0, 7) ? calSel : calRef) : addDays(calSel || today(), 7 * k); render(); break; }
     case 'calDay': calSel = el.dataset.v; if (calMode === 'week') { render(); const c = document.getElementById('cd-' + calSel); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else render(); break;
     case 'calAdd': taskForm(null, null, { due_date: el.dataset.v }); break;
+    case 'calSlot': calSel = el.dataset.v; taskForm(null, null, { due_date: el.dataset.v, start_date: el.dataset.v, start_time: pad(el.dataset.h) + ':00', due_time: pad((num(el.dataset.h) + 1) % 24) + ':00' }); break;
     case 'cardSeg': cardSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'remFilter': remFilter = el.dataset.v; render(); break;
     case 'goTab': tab = el.dataset.v; render(); window.scrollTo(0, 0); break;
