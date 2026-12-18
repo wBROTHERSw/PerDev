@@ -378,11 +378,51 @@ nav button.on{color:var(--text);font-weight:600}
 .onb .pd i.on{width:22px;background:var(--text)}
 .kind{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--soft);color:var(--link);margin-left:6px;vertical-align:2px}
 @media(prefers-reduced-motion:reduce){#refreshBtn.spin svg,#refreshBtn.done svg{animation:none}}
+/* ===== Rejimlar: Telefon / Windows ===== */
+.wbtn{display:none}
+body.pc .wbtn{display:grid}
+@media (min-width:700px){
+  body.phone header,body.phone main{max-width:480px}
+  body.phone nav{max-width:480px}
+  body.phone .fab{right:calc(50% - 222px)}
+  body.phone .sheet{max-width:480px}
+  body.phone .kpis{grid-template-columns:repeat(2,1fr)}
+}
+body.pc{padding:0 0 48px 232px}
+body.pc nav{top:0;bottom:0;left:0;right:auto;width:232px;max-width:none;margin:0;flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-left:0;border-right:1px solid var(--sep);padding:68px 12px 16px}
+body.pc nav::before{content:"Kundalik";position:absolute;top:22px;left:24px;font-weight:700;font-size:19px;color:var(--text)}
+body.pc nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;border-radius:12px;font-size:14.5px;text-align:left}
+body.pc nav button.on{background:var(--bg2)}
+body.pc nav button:hover{background:var(--bg2)}
+body.pc nav .nb{position:static;margin-left:auto}
+body.pc header,body.pc main{max-width:1120px;margin-left:auto;margin-right:auto;padding-left:28px;padding-right:28px}
+body.pc header{padding-top:20px;padding-bottom:10px}
+body.pc header h1{font-size:26px}
+body.pc .fab{right:36px;bottom:36px}
+body.pc .overlay{align-items:center;justify-content:center;padding:24px}
+body.pc .sheet{max-width:720px;border-radius:18px;max-height:90vh;padding:20px 24px 24px}
+body.pc .sheet .sbar{bottom:-24px;margin:16px -24px -24px;padding:12px 24px 16px;border-radius:0 0 18px 18px}
+body.pc .kpis{grid-template-columns:repeat(4,1fr)}
+body.pc .tgrid{height:calc(100vh - 330px);min-height:420px}
+body.pc[data-tab=home] #app{column-count:2;column-gap:16px}
+body.pc[data-tab=home] #app>*{break-inside:avoid}
+body.pc[data-tab=home] #app>.card:first-child{margin-top:0}
+body.pc .onb>*{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
+@media (min-width:1500px){ body.pc[data-tab=home] #app{column-count:3} }
+.login{position:fixed;inset:0;z-index:90;background:var(--bg2);display:flex;align-items:center;justify-content:center;padding:20px}
+.lbox2{background:var(--bg);border-radius:20px;padding:28px 24px;max-width:400px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.lbox2 h2{margin:12px 0 6px;font-size:24px}
+.lbox2 p{margin:0 0 18px;line-height:1.5}
+.lic{width:56px;height:56px;border-radius:16px;background:var(--text);color:var(--bg);display:grid;place-items:center;margin:0 auto}
+.lic .ic{width:30px;height:30px}
+.tgl{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lnk{display:inline-block;margin-top:18px;color:var(--link)}
+body.lgn nav,body.lgn header,body.lgn .fab{display:none}
 </style>
 </head>
 <body>
 <div class="sync" id="sync"></div>
-<header><div class="row grow"><div class="grow"><div class="sub" id="subtitle"></div><h1 id="title">Asosiy</h1></div></div><div class="hbtns"><button class="iconb" id="setBtn" aria-label="Sozlamalar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="iconb" id="refreshBtn" aria-label="Yangilash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button><button class="aip" id="aiBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button></div></header>
+<header><div class="row grow"><div class="grow"><div class="sub" id="subtitle"></div><h1 id="title">Asosiy</h1></div></div><div class="hbtns"><button class="iconb" id="setBtn" aria-label="Sozlamalar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="iconb" id="refreshBtn" aria-label="Yangilash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button><button class="iconb wbtn" id="fsBtn" aria-label="Kattalashtirish" title="Kattalashtirish / kichiklashtirish"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="aip" id="aiBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button><button class="iconb wbtn" id="closeBtn" aria-label="Yopish" title="Yopish"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></header>
 <main id="app"><div class="empty">Yuklanmoqda…</div></main>
 <button class="fab" id="fab" aria-label="Qo'shish"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="nav">
@@ -397,11 +437,16 @@ nav button.on{color:var(--text);font-weight:600}
 /* ===================== CONFIG ===================== */
 // Apps Script Web App URL (Deploy → Web app → URL). Oxiri /exec bilan tugaydi.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzHV8YqXKVjpcQQWITF0G5QuIoc_xthzw9mP4vmDEykcy2Rncg2N9CoCcXNA0Nbaewf/exec';
-const APP_VERSION = '1.5.3';
+const APP_VERSION = '1.6.0';
 
 /* ===================== CORE ===================== */
 const tg = window.Telegram && Telegram.WebApp;
-const DEMO = !tg || !tg.initData || API_URL.indexOf('http') !== 0;
+const INTG = !!(tg && tg.initData);               // Telegram ichida ochilgan
+const ONLINE = API_URL.indexOf('http') === 0;
+let WEBSESS = ''; try { WEBSESS = localStorage.getItem('web_sess') || ''; } catch (e) {}
+const WEB = ONLINE && !INTG && !!WEBSESS;           // Chrome'da Telegram Login orqali kirilgan
+const NEED_LOGIN = ONLINE && !INTG && !WEBSESS && location.protocol.indexOf('http') === 0 && !new URLSearchParams(location.search).has('demo');
+const DEMO = !ONLINE || (!INTG && !WEB);
 const MAX_BOX = 6, MASTER_BOX = 5;
 const BOX_DAYS = [0, 1, 2, 4, 7, 15, 30];
 const WD = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
@@ -413,6 +458,31 @@ let S = { user: null, tasks: [], recurring: [], habits: [], habitLog: [], cards:
 let wordKind = '', tab = 'home', prevTab = 'home', workSeg = 'today', cardSeg = 'review', remFilter = '', taskSeg = 'all', taskWho = '', taskCat = '', wordSeg = 'all', wordDeck = '', wordQuery = '';
 
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} try { tg.setHeaderColor('bg_color'); tg.setBackgroundColor && tg.setBackgroundColor('bg_color'); } catch (e) {} }
+/* ===== Ko'rinish rejimi: auto | phone | pc ===== */
+const uiMode = () => localStorage.getItem('ui_mode') || 'auto';
+const isFs = () => !!((tg && tg.isFullscreen) || document.fullscreenElement);
+function applyMode() {
+  const m = uiMode(), b = document.body, was = b.classList.contains('pc');
+  const pc = m === 'pc' || (m === 'auto' && window.innerWidth >= 900);
+  b.classList.toggle('pc', pc); b.classList.toggle('phone', m === 'phone');
+  const cb = document.getElementById('closeBtn'); if (cb) cb.style.display = pc && tg && tg.initData ? '' : 'none';
+  fsIcon();
+  return was !== pc;
+}
+function fsIcon() {
+  const f = document.getElementById('fsBtn'); if (!f) return;
+  f.innerHTML = isFs() ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  f.title = isFs() ? 'Kichiklashtirish' : 'Kattalashtirish';
+}
+function toggleFs() {
+  try {
+    if (tg && tg.requestFullscreen && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) { tg.isFullscreen ? tg.exitFullscreen() : tg.requestFullscreen(); return; }
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+  } catch (e) { toast('Bu Telegram versiyasida kattalashtirish yo‘q. Oyna chetidan tortib kattalashtiring.'); }
+}
+if (tg && tg.onEvent) { tg.onEvent('fullscreenChanged', fsIcon); tg.onEvent('fullscreenFailed', () => toast('Kattalashtirib bo‘lmadi. Telegram’ni yangilang yoki oyna chetidan torting.')); }
+document.addEventListener('fullscreenchange', fsIcon);
+let _rz; window.addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(() => { if (applyMode() && typeof S !== 'undefined' && S.user) render(); }, 150); });
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -476,8 +546,9 @@ async function api(action, payload) {
   if (DEMO) { saveLocal(); return demoApi(action, payload); }
   setSync(1);
   try {
-    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, payload: payload || {}, initData: tg.initData }) });
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, payload: payload || {}, initData: INTG ? tg.initData : '', session: WEB ? WEBSESS : '' }) });
     const j = await r.json();
+    if (!j.ok && WEB && /Sessiya|initData/.test(j.error || '')) { webLogout(); }
     if (!j.ok) throw new Error(j.error || 'Server xatosi');
     return j.data;
   } finally { setSync(-1); }
@@ -669,10 +740,12 @@ const decks = () => [...new Set(S.cards.map(c => c.deck || 'Umumiy'))].sort();
 
 /* ===================== RENDER ===================== */
 const TITLES = { home: 'Asosiy', work: 'Ishlar', finance: 'Moliya', words: 'Lug‘at', reminders: 'Eslatmalar', settings: 'Sozlamalar' };
-const firstName = () => { const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {}; return tu.first_name || (S.user && S.user.first_name) || 'Demo'; };
+const webUser = () => { try { return JSON.parse(localStorage.getItem('web_user') || '{}'); } catch (e) { return {}; } };
+const firstName = () => { const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || webUser(); return tu.first_name || (S.user && S.user.first_name) || 'Demo'; };
 
 function render() {
   if (!TITLES[tab]) tab = 'home';
+  document.body.dataset.tab = tab;
   $('#title').textContent = tab === 'home' ? firstName() : TITLES[tab];
   const d = new Date();
   renderWho();
@@ -879,12 +952,17 @@ function vSettings() {
   const hb = localStorage.getItem('home_bal') || 'show';
   h += `<div class="card"><h3>Asosiy sahifa</h3>
     <label class="f">Jami balans</label><select id="setHomeBal"><option value="show" ${hb === 'show' && !hideBal ? 'selected' : ''}>Ko'rsatish</option><option value="mask" ${hb === 'show' && hideBal ? 'selected' : ''}>Summani yashirish (•••)</option><option value="hide" ${hb === 'hide' ? 'selected' : ''}>Umuman ko'rsatmaslik</option></select></div>`;
+  const um = uiMode();
+  h += `<div class="card"><h3>Ko'rinish</h3>
+    <label class="f">Rejim</label><select id="setUiMode"><option value="auto" ${um === 'auto' ? 'selected' : ''}>Avto (ekran o'lchamiga qarab)</option><option value="phone" ${um === 'phone' ? 'selected' : ''}>Telefon</option><option value="pc" ${um === 'pc' ? 'selected' : ''}>Windows (kompyuter)</option></select>
+    <div class="muted" style="font-size:12px;margin-top:6px">Windows rejimida menyu chapda, sahifa keng, oynalar markazda ochiladi, tepada kattalashtirish va yopish tugmalari chiqadi.</div></div>`;
   h += `<div class="card"><h3>Lug‘at</h3>
     <label class="f">Kunlik testda nechta karta</label><select id="setQuiz">${[5, 10, 15, 20, 30].map(n => `<option ${num(u.quiz_size || 10) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
   h += `<button class="btn" data-act="saveSettings">Saqlash</button>`;
   h += `<div class="card" style="margin-top:12px"><h3>ℹ️ Ilova</h3>
     <div class="set-item"><span>✨ AI yordamchi</span><span class="tag ${S.ai ? 'blue' : ''}">${S.ai ? 'Ulangan' : 'Ulanmagan'}</span></div>
     <div class="set-item" data-act="onbAgain" style="cursor:pointer"><span>Tanishtiruvni qayta ko'rish</span>${ic('chev')}</div>
+    ${WEB ? `<div class="set-item" data-act="webLogout" style="cursor:pointer"><span>Bu brauzerdan chiqish${webUser().username ? ' (@' + esc(webUser().username) + ')' : ''}</span>${ic('chev')}</div>` : ''}
     <div class="set-item"><span>Versiya</span><span class="muted">v${APP_VERSION}${DEMO ? ' · DEMO' : ''}</span></div>
     ${DEMO ? '<div class="muted" style="margin-top:8px">DEMO rejim: ma’lumot faqat shu qurilmada.</div>' : ''}</div>`;
   return h;
@@ -1005,7 +1083,7 @@ function vStats(part) {
 /* ===================== v1.4: YANGI EKRANLAR ===================== */
 /** Ko'p tab bo'lsa: birinchi (max-1) tasi tab, qolgani "Yana" dropdown */
 function tabBar(act, cur, list, max) {
-  max = max || 4;
+  max = document.body.classList.contains('pc') ? 99 : (max || 4);
   if (list.length <= max) return segBar(act, cur, list);
   const vis = list.slice(0, max - 1), rest = list.slice(max - 1), inRest = rest.some(([k]) => k === cur);
   return `<div class="seg tabs">${vis.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}<label class="tabsel ${inRest ? 'on' : ''}"><span>${inRest ? rest.find(([k]) => k === cur)[1] : 'Yana'}</span><select data-tabact="${act}" aria-label="Boshqa bo'limlar">${inRest ? '' : '<option value="" selected disabled hidden>Yana</option>'}${rest.map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('')}</select><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label></div>`;
@@ -2985,6 +3063,9 @@ document.getElementById('fab').addEventListener('click', () => {
   if (tab === 'reminders') return remForm(null);
   taskForm(null, null);
 });
+applyMode();
+document.getElementById('fsBtn').addEventListener('click', () => { haptic(); toggleFs(); });
+document.getElementById('closeBtn').addEventListener('click', () => { if (tg) tg.close(); });
 document.getElementById('refreshBtn').addEventListener('click', () => { haptic(); load(true); });
 document.getElementById('setBtn').addEventListener('click', () => {
   haptic();
@@ -2996,6 +3077,7 @@ document.getElementById('app').addEventListener('input', e => {
   if (e.target.id === 'wq') { wordQuery = e.target.value; const p = e.target.selectionStart; render(); const n = $('#wq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }
 });
 document.getElementById('app').addEventListener('change', e => {
+  if (e.target.id === 'setUiMode') { localStorage.setItem('ui_mode', e.target.value); applyMode(); render(); toast('Saqlandi'); }
   if (e.target.id === 'setHomeBal') { const v = e.target.value; localStorage.setItem('home_bal', v === 'hide' ? 'hide' : 'show'); if (v !== 'hide') { hideBal = v === 'mask'; localStorage.setItem('hide_bal', hideBal ? '1' : '0'); } toast('Saqlandi'); }
   const ta = e.target.dataset && e.target.dataset.tabact;
   if (ta && e.target.value) { const b = document.createElement('button'); b.dataset.act = ta; b.dataset.v = e.target.value; b.style.display = 'none'; $('#app').appendChild(b); b.click(); }
@@ -3034,6 +3116,7 @@ document.getElementById('app').addEventListener('click', e => {
     }
     case 'taskSeg': taskSeg = el.dataset.v; render(); break;
     case 'onbAgain': onboarding(0); break;
+    case 'webLogout': webLogout(); break;
     case 'workSeg': workSeg = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'calMode': calMode = el.dataset.v; render(); break;
     case 'subTick': { const tk = S.tasks.find(z => z.id === el.dataset.id); if (!tk) break; const sb = parseSubs(tk.subtasks), z = sb[num(el.dataset.i)]; if (!z) break; z.d = z.d ? 0 : 1; tk.subtasks = subsJson(sb); haptic(); render(); send('task.subs', { id: tk.id, subtasks: tk.subtasks }); break; }
@@ -3083,7 +3166,42 @@ document.getElementById('app').addEventListener('click', e => {
 });
 
 /* ===================== START ===================== */
+function webLogout() { try { localStorage.removeItem('web_sess'); localStorage.removeItem('web_user'); localStorage.removeItem('state_v1'); } catch (e) {} location.replace(location.pathname); }
+
+/** Chrome / oddiy brauzer: Telegram orqali kirish sahifasi */
+async function loginScreen() {
+  document.body.classList.add('lgn');
+  const el = document.createElement('div'); el.className = 'login'; el.id = 'login';
+  el.innerHTML = `<div class="lbox2"><div class="lic">${ic('check')}</div><h2>Kundalik</h2>
+    <p class="muted">Tasklar, odatlar, moliya va lug‘at. Telegram'dagi ma'lumotlaringiz bilan ishlash uchun Telegram orqali kiring.</p>
+    <div id="tgLogin" class="tgl"><div class="muted">Yuklanmoqda…</div></div>
+    <p class="muted" id="lgErr" style="color:var(--bad);display:none"></p>
+    <a href="?demo" class="muted lnk">Kirmasdan demo ko'rish</a></div>`;
+  document.body.appendChild(el);
+  let bot = ''; try { bot = localStorage.getItem('bot_name') || ''; } catch (e) {}
+  try { const r = await (await fetch(API_URL)).json(); if (r && r.bot) { bot = r.bot; localStorage.setItem('bot_name', bot); } } catch (e) {}
+  const box = $('#tgLogin');
+  if (!bot) { box.innerHTML = '<div class="muted">Server bilan bog‘lanib bo‘lmadi. Internetni tekshirib, sahifani yangilang.</div>'; return; }
+  window.onTgAuth = async user => {
+    const er = $('#lgErr'); er.style.display = 'none';
+    try {
+      const r = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', login: user }) })).json();
+      if (!r.ok) throw new Error(r.error || 'Kirib bo‘lmadi');
+      localStorage.setItem('web_sess', r.data.session); localStorage.setItem('web_user', JSON.stringify(r.data.user));
+      location.replace(location.pathname);
+    } catch (e) { er.textContent = e.message; er.style.display = 'block'; }
+  };
+  box.innerHTML = '';
+  const sc = document.createElement('script');
+  sc.async = true; sc.src = 'https://telegram.org/js/telegram-widget.js?22';
+  sc.setAttribute('data-telegram-login', bot); sc.setAttribute('data-size', 'large'); sc.setAttribute('data-radius', '12');
+  sc.setAttribute('data-onauth', 'onTgAuth(user)'); sc.setAttribute('data-request-access', 'write');
+  box.appendChild(sc);
+  box.insertAdjacentHTML('beforeend', `<div class="muted" style="font-size:12px;margin-top:10px">Tugma chiqmasa yoki "Bot domain invalid" deyilsa: @BotFather → /setdomain → @${esc(bot)} → <b>${esc(location.hostname)}</b></div>`);
+}
+
 (function start() {
+  if (NEED_LOGIN) { loginScreen(); return; }
   loadLocal(); render();
   load().then(() => {
     const p = new URLSearchParams(location.search).get('open') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
@@ -3093,7 +3211,7 @@ document.getElementById('app').addEventListener('click', e => {
     let seen = false; try { seen = localStorage.getItem('onb14') === '1'; } catch (e) {}
     if (!seen && !(S.user && num(S.user.onboarded)) && !$('#ov')) onboarding(0);
     // Birinchi ochilishda bot eslatma yuborishi uchun ruxsat so'raymiz
-    if (!DEMO && tg && tg.requestWriteAccess && !localStorage.getItem('wa_asked')) {
+    if (INTG && tg.requestWriteAccess && !localStorage.getItem('wa_asked')) {
       localStorage.setItem('wa_asked', '1'); try { tg.requestWriteAccess(); } catch (e) {}
     }
   });
